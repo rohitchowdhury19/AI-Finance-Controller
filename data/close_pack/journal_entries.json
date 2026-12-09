@@ -1,0 +1,97 @@
+[
+  {
+    "entry_id": "JE-2026-001",
+    "posting_date": "2026-12-09",
+    "memo": "Razorpay settled batches (10 batches): Bank receipts, MDR, GST ITC & claims",
+    "lines": [
+      {
+        "account": "1010 HDFC Nodal/Current Bank A/c",
+        "debit_paise": 129919024,
+        "credit_paise": 0
+      },
+      {
+        "account": "1240 Razorpay Nodal Claim Receivable (Missing/Short)",
+        "debit_paise": 5765480,
+        "credit_paise": 0
+      },
+      {
+        "account": "6110 Payment Gateway MDR Expense",
+        "debit_paise": 1948640,
+        "credit_paise": 0
+      },
+      {
+        "account": "1320 GST Input Tax Credit Receivable (GSTR-2B Verified)",
+        "debit_paise": 326277,
+        "credit_paise": 0
+      },
+      {
+        "account": "1325 GST ITC Deferred / Missing Invoice",
+        "debit_paise": 24479,
+        "credit_paise": 0
+      },
+      {
+        "account": "6290 Chargeback & Dispute Reserve",
+        "debit_paise": 1500000,
+        "credit_paise": 0
+      },
+      {
+        "account": "1150 Razorpay Gateway Clearing (Net Sales - Refunds)",
+        "debit_paise": 0,
+        "credit_paise": 139483900
+      }
+    ],
+    "total_debit_paise": 139483900,
+    "total_credit_paise": 139483900,
+    "balanced": true
+  },
+  {
+    "entry_id": "JE-2026-002",
+    "posting_date": "2026-12-09",
+    "memo": "Period-end T+2 Settlements-in-Transit accrual (14 unsettled txns)",
+    "lines": [
+      {
+        "account": "1160 Razorpay Settlements-in-Transit (T+2 Asset)",
+        "debit_paise": 18897343,
+        "credit_paise": 0
+      },
+      {
+        "account": "6115 Accrued MDR on Unsettled Captures",
+        "debit_paise": 327167,
+        "credit_paise": 0
+      },
+      {
+        "account": "1325 GST ITC Accrued (Unsettled)",
+        "debit_paise": 58890,
+        "credit_paise": 0
+      },
+      {
+        "account": "1150 Razorpay Gateway Clearing",
+        "debit_paise": 0,
+        "credit_paise": 19283400
+      }
+    ],
+    "total_debit_paise": 19283400,
+    "total_credit_paise": 19283400,
+    "balanced": true
+  },
+  {
+    "entry_id": "JE-2026-003",
+    "posting_date": "2026-12-09",
+    "memo": "Unidentified bank credits parked in suspense (1 lines)",
+    "lines": [
+      {
+        "account": "1010 HDFC Nodal/Current Bank A/c",
+        "debit_paise": 7450000,
+        "credit_paise": 0
+      },
+      {
+        "account": "2190 Unapplied Bank Receipts Suspense",
+        "debit_paise": 0,
+        "credit_paise": 7450000
+      }
+    ],
+    "total_debit_paise": 7450000,
+    "total_credit_paise": 7450000,
+    "balanced": true
+  }
+]

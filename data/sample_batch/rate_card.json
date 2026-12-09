@@ -1,0 +1,43 @@
+{
+  "merchant_id": "merch_RzpDemoFin2026",
+  "merchant_name": "Kaveri Commerce Pvt Ltd",
+  "gstin": "29AABCK1234F1Z5",
+  "razorpay_gstin": "29AABCR4375C1Z8",
+  "as_of_date": "2026-12-09",
+  "opening_bank_balance_paise": 250000000,
+  "settlement_cycle_days": 2,
+  "gst_bps": 1800,
+  "mdr_bps": {
+    "upi": 0,
+    "card_rupay_debit": 0,
+    "card_domestic": 200,
+    "card_amex": 295,
+    "card_international": 300,
+    "netbanking": 185,
+    "wallet": 200
+  },
+  "instant_refund_fee_paise": 999,
+  "rbi_holidays": [
+    "2026-12-16",
+    "2026-12-25"
+  ],
+  "expected_daily_gross_paise": 42000000,
+  "expected_refund_rate_bps": 350,
+  "scheduled_outflows": [
+    {
+      "date": "2026-12-11",
+      "label": "AWS & Cloud Infra Autopay",
+      "amount_paise": 18500000
+    },
+    {
+      "date": "2026-12-15",
+      "label": "Advance Tax & TDS Challan 281",
+      "amount_paise": 32000000
+    },
+    {
+      "date": "2026-12-20",
+      "label": "GST GSTR-3B Net Liability",
+      "amount_paise": 24500000
+    }
+  ]
+}

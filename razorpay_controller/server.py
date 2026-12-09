@@ -1,0 +1,277 @@
+"""Local HTTP API and Web Workbench server for Razorpay AI Finance Controller."""
+
+from __future__ import annotations
+
+import csv
+import io
+import json
+import threading
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+from .agent import FinanceControllerRun, run_finance_controller
+from .models import BankStatementRow, ERPOrderRecord, GSTTaxLineRow, RateCard, RazorpayReconRow
+from .qa_agent import SettlementQAAgent
+from .synthetic_generator import (
+    DEFAULT_RATE_CARD,
+    SyntheticBatch,
+    generate_razorpay_batch,
+    save_batch_to_dir,
+)
+
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "sample_batch"
+
+
+class ControllerState:
+    def __init__(self) -> None:
+        self.lock = threading.Lock()
+        self.run_seq = 1
+        batch = generate_razorpay_batch(seed=42, target_recon_records=120)
+        save_batch_to_dir(batch, DATA_DIR)
+        self.current_run: FinanceControllerRun = run_finance_controller(
+            batch, run_id="RUN-001", evaluate_ground_truth=True
+        )
+
+    def run_synthetic(self, seed: int, target_records: int) -> dict[str, Any]:
+        with self.lock:
+            self.run_seq += 1
+            batch = generate_razorpay_batch(seed=seed, target_recon_records=target_records)
+            self.current_run = run_finance_controller(
+                batch, run_id=f"RUN-{self.run_seq:03d}", evaluate_ground_truth=True
+            )
+            return self.current_run.to_summary_dict()
+
+    def run_custom_csv(self, payload: dict[str, Any]) -> dict[str, Any]:
+        with self.lock:
+            self.run_seq += 1
+            rc_raw = payload.get("rate_card_json")
+            rc_dict = json.loads(rc_raw) if isinstance(rc_raw, str) and rc_raw.strip() else dict(DEFAULT_RATE_CARD)
+            rate_card = RateCard(**rc_dict)
+
+            def parse_csv_str(text: str) -> list[dict[str, str]]:
+                if not text or not text.strip():
+                    return []
+                return list(csv.DictReader(io.StringIO(text.strip())))
+
+            erp_orders = [
+                ERPOrderRecord(
+                    erp_ref=r["erp_ref"],
+                    order_id=r.get("order_id", ""),
+                    customer_id=r.get("customer_id", ""),
+                    txn_type=r["txn_type"],
+                    expected_amount_paise=int(r["expected_amount_paise"]),
+                    method=r["method"],
+                    captured_date=r["captured_date"],
+                    captured_at=r.get("captured_at") or f"{r['captured_date']}T12:00:00+05:30",
+                    erp_status=r.get("erp_status", "captured"),
+                    notes=r.get("notes", ""),
+                )
+                for r in parse_csv_str(payload.get("erp_orders_csv", ""))
+            ]
+            recon_rows = [
+                RazorpayReconRow(
+                    entity_id=r["entity_id"],
+                    txn_type=r["txn_type"],
+                    order_id=r.get("order_id", ""),
+                    method=r["method"],
+                    card_network=r.get("card_network", ""),
+                    is_international=r.get("is_international", "false").lower() == "true",
+                    amount_paise=int(r["amount_paise"]),
+                    fee_paise=int(r.get("fee_paise") or 0),
+                    tax_paise=int(r.get("tax_paise") or 0),
+                    tds_paise=int(r.get("tds_paise") or 0),
+                    credit_paise=int(r.get("credit_paise") or 0),
+                    debit_paise=int(r.get("debit_paise") or 0),
+                    settlement_id=r.get("settlement_id", ""),
+                    settlement_utr=r.get("settlement_utr", ""),
+                    captured_at=r["captured_at"],
+                    settled_at=r.get("settled_at", ""),
+                    instant_refund=r.get("instant_refund", "false").lower() == "true",
+                    notes=r.get("notes", ""),
+                )
+                for r in parse_csv_str(payload.get("razorpay_recon_csv", ""))
+            ]
+            bank_rows = [
+                BankStatementRow(
+                    bank_txn_id=r["bank_txn_id"],
+                    value_date=r["value_date"],
+                    narration=r.get("narration", ""),
+                    utr=r.get("utr", ""),
+                    credit_paise=int(r.get("credit_paise") or 0),
+                    debit_paise=int(r.get("debit_paise") or 0),
+                    closing_balance_paise=int(r.get("closing_balance_paise") or 0),
+                )
+                for r in parse_csv_str(payload.get("bank_statement_csv", ""))
+            ]
+            gst_rows = [
+                GSTTaxLineRow(
+                    tax_invoice_id=r["tax_invoice_id"],
+                    settlement_id=r["settlement_id"],
+                    invoice_date=r["invoice_date"],
+                    sac_code=r.get("sac_code", "998599"),
+                    taxable_fee_paise=int(r["taxable_fee_paise"]),
+                    cgst_paise=int(r.get("cgst_paise") or 0),
+                    sgst_paise=int(r.get("sgst_paise") or 0),
+                    igst_paise=int(r.get("igst_paise") or 0),
+                    total_gst_paise=int(r["total_gst_paise"]),
+                    gstr2b_status=r.get("gstr2b_status", "AVAILABLE"),
+                )
+                for r in parse_csv_str(payload.get("gst_invoices_csv", ""))
+            ]
+            batch = SyntheticBatch(
+                rate_card=rate_card,
+                erp_orders=erp_orders,
+                razorpay_recon=recon_rows,
+                bank_statement=bank_rows,
+                gst_invoices=gst_rows,
+                ground_truth={},
+            )
+            self.current_run = run_finance_controller(
+                batch, run_id=f"CUSTOM-{self.run_seq:03d}", evaluate_ground_truth=False
+            )
+            return self.current_run.to_summary_dict()
+
+
+def make_handler(state: ControllerState):
+    class FinanceHandler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:
+            return  # silence noisy stderr request logging
+
+        def _send_json(self, data: Any, status: int = 200) -> None:
+            body = json.dumps(data).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _send_file(self, path: Path, content_type: str) -> None:
+            if not path.exists():
+                self.send_error(HTTPStatus.NOT_FOUND, "File not found")
+                return
+            body = path.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _read_json_body(self) -> dict[str, Any]:
+            length = int(self.headers.get("Content-Length", "0"))
+            raw = self.rfile.read(length) if length > 0 else b"{}"
+            return json.loads(raw.decode("utf-8"))
+
+        def do_GET(self) -> None:
+            parsed = urlparse(self.path)
+            path = parsed.path
+
+            if path == "/" or path == "/index.html":
+                self._send_file(FRONTEND_DIR / "index.html", "text/html; charset=utf-8")
+                return
+            if path == "/styles.css":
+                self._send_file(FRONTEND_DIR / "styles.css", "text/css; charset=utf-8")
+                return
+            if path == "/app.js":
+                self._send_file(FRONTEND_DIR / "app.js", "application/javascript; charset=utf-8")
+                return
+
+            if path == "/api/state":
+                with state.lock:
+                    self._send_json(state.current_run.to_summary_dict())
+                return
+
+            if path.startswith("/api/export/"):
+                fname = path.split("/api/export/", 1)[1]
+                with state.lock:
+                    run = state.current_run
+                    artifacts = run.export_artifacts()
+                    if fname in artifacts:
+                        content = artifacts[fname].encode("utf-8")
+                        ctype = "text/csv; charset=utf-8" if fname.endswith(".csv") else "text/markdown; charset=utf-8"
+                    elif fname == "journal_entries.json":
+                        content = json.dumps([j.to_dict() for j in run.journal_entries], indent=2).encode("utf-8")
+                        ctype = "application/json; charset=utf-8"
+                    elif fname == "verification_report.json":
+                        content = json.dumps(run.verification.to_dict(), indent=2).encode("utf-8")
+                        ctype = "application/json; charset=utf-8"
+                    else:
+                        self.send_error(HTTPStatus.NOT_FOUND, "Unknown export")
+                        return
+                self.send_response(HTTPStatus.OK)
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Disposition", f'attachment; filename="{fname}"')
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                self.wfile.write(content)
+                return
+
+            self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
+
+        def do_POST(self) -> None:
+            parsed = urlparse(self.path)
+            path = parsed.path
+            try:
+                body = self._read_json_body()
+            except json.JSONDecodeError as exc:
+                self._send_json({"error": f"Invalid JSON: {exc}"}, status=400)
+                return
+
+            try:
+                if path == "/api/run-batch":
+                    seed = int(body.get("seed", 42))
+                    target = int(body.get("target_records", 120))
+                    if target < 50 or target > 2000:
+                        self._send_json({"error": "target_records must be between 50 and 2000"}, status=400)
+                        return
+                    self._send_json(state.run_synthetic(seed=seed, target_records=target))
+                    return
+
+                if path == "/api/upload-batch":
+                    self._send_json(state.run_custom_csv(body))
+                    return
+
+                if path == "/api/exceptions/resolve":
+                    with state.lock:
+                        event = state.current_run.resolve_exception(
+                            exception_id=str(body["exception_id"]),
+                            action=str(body["action"]),
+                            candidate_id=body.get("candidate_id"),
+                            note=str(body.get("note", "")),
+                        )
+                        summary = state.current_run.to_summary_dict()
+                    self._send_json({"event": event, "state": summary})
+                    return
+
+                if path == "/api/qa":
+                    q = str(body.get("question", "")).strip()
+                    if not q:
+                        self._send_json({"error": "question is required"}, status=400)
+                        return
+                    with state.lock:
+                        qa = SettlementQAAgent(state.current_run)
+                        ans = qa.answer(q)
+                    self._send_json(ans)
+                    return
+
+                self.send_error(HTTPStatus.NOT_FOUND, "Endpoint not found")
+            except (KeyError, ValueError) as exc:
+                self._send_json({"error": str(exc)}, status=400)
+
+    return FinanceHandler
+
+
+def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
+    state = ControllerState()
+    server = ThreadingHTTPServer((host, port), make_handler(state))
+    print(f"Razorpay AI Finance Controller running at http://{host}:{port}")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("\nShutting down server.")
+    finally:
+        server.server_close()

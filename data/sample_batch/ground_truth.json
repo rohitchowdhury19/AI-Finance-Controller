@@ -1,0 +1,622 @@
+{
+  "seed": 42,
+  "target_recon_records": 120,
+  "actual_recon_records": 120,
+  "records": {
+    "pay_E8l6hlvY5bR2": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05002",
+      "has_exception": false
+    },
+    "pay_Hpt0mpAiRLH9": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05003",
+      "has_exception": false
+    },
+    "pay_Y7xO5ZIredut": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05004",
+      "has_exception": false
+    },
+    "pay_erNANMDgHixh": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05005",
+      "has_exception": false
+    },
+    "pay_hKrnn3Eq2pKP": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05006",
+      "has_exception": false
+    },
+    "pay_9G8FlZYGlbRv": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05007",
+      "has_exception": false
+    },
+    "pay_c4OOcTXGZty0": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05008",
+      "has_exception": false
+    },
+    "pay_zkukGWmBWw6t": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05009",
+      "has_exception": false
+    },
+    "pay_C9NmAYznxXw0": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05010",
+      "has_exception": false
+    },
+    "pay_5kVq4mYn88gU": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05011",
+      "has_exception": false
+    },
+    "pay_zDxYmkiCjJPg": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05012",
+      "has_exception": false
+    },
+    "pay_7FE4L1bZEbE0": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05013",
+      "has_exception": false
+    },
+    "pay_v2tL4WFHgVDY": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05014",
+      "has_exception": false
+    },
+    "pay_UFoUpQC66gRM": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05015",
+      "has_exception": false
+    },
+    "pay_hff63PkLpt6F": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05016",
+      "has_exception": false
+    },
+    "pay_BHTFtx4SptsZ": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05017",
+      "has_exception": false
+    },
+    "pay_5xmsFAQVUDtP": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05018",
+      "has_exception": false
+    },
+    "pay_xooTIRizkoZg": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05019",
+      "has_exception": false
+    },
+    "pay_z3blY3lK33bU": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05020",
+      "has_exception": false
+    },
+    "pay_zW5sB4c4htFP": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05021",
+      "has_exception": false
+    },
+    "pay_2d5QgbaXKxGD": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05022",
+      "has_exception": false
+    },
+    "pay_8gfJTKxmx40T": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05023",
+      "has_exception": false
+    },
+    "pay_DWG8xMu4uFNI": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05024",
+      "has_exception": false
+    },
+    "pay_dpfX0gqZJxg6": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05025",
+      "has_exception": false
+    },
+    "pay_Z9HIcDjLDhes": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05026",
+      "has_exception": false
+    },
+    "pay_eRrH20Ln8eGA": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05027",
+      "has_exception": false
+    },
+    "pay_074yuiv9Y2rN": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05028",
+      "has_exception": false
+    },
+    "pay_JNvxot2vMDhF": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05029",
+      "has_exception": false
+    },
+    "pay_dl9xxFtAppBu": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05030",
+      "has_exception": false
+    },
+    "pay_pgtlpFHAoi6O": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05031",
+      "has_exception": false
+    },
+    "pay_MJqotEE1gCPL": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05032",
+      "has_exception": false
+    },
+    "pay_fWPhrYLy17uG": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05033",
+      "has_exception": false
+    },
+    "pay_6cRMkoKRcW7O": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05034",
+      "has_exception": false
+    },
+    "pay_0XxpYhkyllgC": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05035",
+      "has_exception": false
+    },
+    "pay_dKgs7kvJWJgQ": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05036",
+      "has_exception": false
+    },
+    "pay_CQgyOhlvBdaJ": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05037",
+      "has_exception": false
+    },
+    "pay_DRobcfKTSShD": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05038",
+      "has_exception": false
+    },
+    "pay_g5IWgedL5qym": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05039",
+      "has_exception": false
+    },
+    "pay_12FUdsn4TQue": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05040",
+      "has_exception": false
+    },
+    "pay_PF9fi0vmtnu6": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05041",
+      "has_exception": false
+    },
+    "pay_T3ZFws7T8pTg": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05042",
+      "has_exception": false
+    },
+    "pay_qkvWRrwZSvAl": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05043",
+      "has_exception": false
+    },
+    "pay_HnnXVeFHS4jI": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05044",
+      "has_exception": false
+    },
+    "pay_89EOi9jD4QQL": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05045",
+      "has_exception": false
+    },
+    "pay_Ovnbyi1sumaO": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05046",
+      "has_exception": false
+    },
+    "pay_OsvzrQYllYpc": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05047",
+      "has_exception": false
+    },
+    "pay_1OLghpPkArTw": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05048",
+      "has_exception": false
+    },
+    "pay_ag15fR8tTB3G": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05049",
+      "has_exception": false
+    },
+    "pay_muOHmyrQGr5U": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05050",
+      "has_exception": false
+    },
+    "pay_f4nzf2m1yFCr": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05051",
+      "has_exception": false
+    },
+    "pay_g7ayDTiGnNAc": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05052",
+      "has_exception": false
+    },
+    "pay_6b1xJahwzOPy": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05053",
+      "has_exception": false
+    },
+    "pay_F6inJshcp7oa": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05054",
+      "has_exception": false
+    },
+    "pay_N4WfL0sQqV6R": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05055",
+      "has_exception": false
+    },
+    "pay_9RBkXzfHdpwY": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05056",
+      "has_exception": false
+    },
+    "pay_HKsFrx5HuSFm": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05057",
+      "has_exception": false
+    },
+    "pay_1VsKBVDMpGLH": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05058",
+      "has_exception": false
+    },
+    "pay_XyC5FkQVZmFi": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05059",
+      "has_exception": false
+    },
+    "pay_5IEPiFJgbNUZ": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05060",
+      "has_exception": false
+    },
+    "pay_LMiTHJGE7kCK": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05061",
+      "has_exception": false
+    },
+    "pay_CDlUHkbmXcI6": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05062",
+      "has_exception": false
+    },
+    "pay_0jY8H23ZIiy8": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05063",
+      "has_exception": false
+    },
+    "pay_aIUUSLBz3Gyt": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05064",
+      "has_exception": false
+    },
+    "pay_4aeh399payJ5": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05065",
+      "has_exception": false
+    },
+    "pay_codEnXOSwSJt": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05066",
+      "has_exception": false
+    },
+    "pay_dzl6ymDeDGg5": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05067",
+      "has_exception": false
+    },
+    "pay_0QSicUI2EIjI": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05068",
+      "has_exception": false
+    },
+    "pay_xGooebgpxCR7": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05069",
+      "has_exception": false
+    },
+    "pay_43AoJclqawIS": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05070",
+      "has_exception": false
+    },
+    "pay_yHWYVS5c2uRl": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05071",
+      "has_exception": false
+    },
+    "pay_zhrtaby1mhqH": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05072",
+      "has_exception": false
+    },
+    "pay_XfSwHBbReqV5": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05073",
+      "has_exception": false
+    },
+    "pay_6sALQiVIgyPq": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05074",
+      "has_exception": false
+    },
+    "pay_GK7nPtWq0gtY": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05075",
+      "has_exception": false
+    },
+    "rfnd_3CXNdmVeSm3D": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05076",
+      "has_exception": false
+    },
+    "rfnd_8xISuiV71ecp": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05077",
+      "has_exception": false
+    },
+    "rfnd_AJZ0ZQ5Erw7T": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05078",
+      "has_exception": false
+    },
+    "rfnd_r9VxjIWjHQrU": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05079",
+      "has_exception": false
+    },
+    "rfnd_TZ9OCwcWlu8t": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05080",
+      "has_exception": false
+    },
+    "rfnd_nosQLxoWHq0I": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05081",
+      "has_exception": false
+    },
+    "rfnd_bgVt9SYUMLZm": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05082",
+      "has_exception": false
+    },
+    "rfnd_TxKtCiFaOEsn": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05083",
+      "has_exception": false
+    },
+    "rfnd_KlUjwpOOgoqf": {
+      "expected_status": "MATCHED",
+      "expected_erp_ref": "ERP-INV-05084",
+      "has_exception": false
+    },
+    "pay_8WzbLt6tsS6X": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05085",
+      "has_exception": false
+    },
+    "pay_9Qtf94UoGLdi": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05086",
+      "has_exception": false
+    },
+    "pay_shsYOzKejumV": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05087",
+      "has_exception": false
+    },
+    "pay_4FehwIEl5R6m": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05088",
+      "has_exception": false
+    },
+    "pay_AiJv12Ko3IMN": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05089",
+      "has_exception": false
+    },
+    "pay_QahoBAB5dtOd": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05090",
+      "has_exception": false
+    },
+    "pay_9ETeGTGg0vpT": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05091",
+      "has_exception": false
+    },
+    "pay_A4SyMbJezRiG": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05092",
+      "has_exception": false
+    },
+    "pay_OsU6FOaMaIiI": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05093",
+      "has_exception": false
+    },
+    "pay_H0athnl3wclV": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05094",
+      "has_exception": false
+    },
+    "pay_pEcpMEeCdGhm": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05095",
+      "has_exception": false
+    },
+    "pay_r8e6vef2JoS2": {
+      "expected_status": "IN_TRANSIT_T2",
+      "expected_erp_ref": "ERP-INV-05096",
+      "has_exception": false
+    },
+    "pay_bNk85wIKlQBC": {
+      "expected_status": "MATCHED_FALLBACK",
+      "expected_erp_ref": "ERP-INV-05097",
+      "has_exception": false
+    },
+    "pay_8oYuNXWwHrAG": {
+      "expected_status": "MATCHED_FALLBACK",
+      "expected_erp_ref": "ERP-INV-05098",
+      "has_exception": false
+    },
+    "pay_wqyUzpIltLp7": {
+      "expected_status": "MATCHED_FALLBACK",
+      "expected_erp_ref": "ERP-INV-05099",
+      "has_exception": false
+    },
+    "pay_Tz49mzEthkhP": {
+      "expected_status": "MATCHED_FALLBACK",
+      "expected_erp_ref": "ERP-INV-05100",
+      "has_exception": false
+    },
+    "pay_zspZN5oP0GY7": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "AMBIGUOUS_CANDIDATE",
+      "has_exception": true
+    },
+    "pay_TNhlhGbOqeyN": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "AMBIGUOUS_CANDIDATE",
+      "has_exception": true
+    },
+    "pay_6hEU1duyZKwd": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "AMBIGUOUS_CANDIDATE",
+      "has_exception": true
+    },
+    "pay_Ef4eqTwiJfQ7": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "AMBIGUOUS_CANDIDATE",
+      "has_exception": true
+    },
+    "pay_82y2JV76FuY8": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "AMOUNT_MISMATCH",
+      "has_exception": true
+    },
+    "pay_OTNgyliyYQbl": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "AMOUNT_MISMATCH",
+      "has_exception": true
+    },
+    "pay_k9uQf6rVdQyy": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "MDR_OVERCHARGE",
+      "has_exception": true
+    },
+    "pay_H2iNDSSyFsN6": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "MDR_OVERCHARGE",
+      "has_exception": true
+    },
+    "pay_hNYvfM3PHCz7": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "MDR_OVERCHARGE",
+      "has_exception": true
+    },
+    "pay_ysqT5gDfec13": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "BANK_CREDIT_MISSING",
+      "has_exception": true
+    },
+    "pay_DbDqtELn9ovc": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "BANK_CREDIT_MISSING",
+      "has_exception": true
+    },
+    "pay_0Hs98YGpB7gt": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "BANK_CREDIT_MISSING",
+      "has_exception": true
+    },
+    "pay_180MooFbK1BG": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "BANK_SHORT_CREDIT",
+      "has_exception": true
+    },
+    "pay_NWb6SWEyd2ko": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "BANK_SHORT_CREDIT",
+      "has_exception": true
+    },
+    "pay_wtgXJTfz13Us": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "BANK_SHORT_CREDIT",
+      "has_exception": true
+    },
+    "pay_PRh6VjwS4v5K": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "ORPHAN_GATEWAY_TXN",
+      "has_exception": true
+    },
+    "pay_c948HdebZjKO": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "ORPHAN_GATEWAY_TXN",
+      "has_exception": true
+    },
+    "rfnd_cXITWcR6oi7s": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "ORPHAN_GATEWAY_TXN",
+      "has_exception": true
+    },
+    "adj_ffunZktDRSuE": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "CHARGEBACK_DISPUTE_HOLD",
+      "has_exception": true
+    },
+    "pay_QLqTPQk6KRKg": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "SETTLEMENT_OVERDUE",
+      "has_exception": true
+    },
+    "pay_GNz9hxU45r55": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "SETTLEMENT_OVERDUE",
+      "has_exception": true
+    },
+    "ERP-INV-05118": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "DUPLICATE_ERP_ENTRY",
+      "has_exception": true
+    },
+    "setl_5DEWc1ZCjf": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "ITC_MISSING_INVOICE",
+      "has_exception": true
+    },
+    "HDFC-0010": {
+      "expected_status": "EXCEPTION",
+      "expected_category": "ORPHAN_BANK_CREDIT",
+      "has_exception": true
+    }
+  }
+}

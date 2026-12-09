@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Razorpay AI Finance Controller — Books & Cash Position</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="rzp-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M14.5 2L5 14h6.5L9.5 22 19 10h-6.5L14.5 2z" fill="#3395FF"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Razorpay AI Finance Controller</div>
+          <div class="brand-sub" id="merchantBanner">Run the books and the cash position</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span class="status-pill pass" id="conservationPill">CONSERVATION: CHECKING</span>
+        <span class="status-pill info" id="precisionPill">PRECISION: --</span>
+
+        <div class="batch-controls">
+          <select id="batchSizeSelect" aria-label="Batch Size">
+            <option value="120" selected>120 Recon Rows (Standard)</option>
+            <option value="250">250 Recon Rows (High Vol)</option>
+            <option value="500">500 Recon Rows (Stress)</option>
+          </select>
+          <input id="seedInput" type="number" value="42" min="1" max="9999" title="Deterministic Seed" />
+          <button class="btn btn-primary" id="runBatchBtn">Run Close Loop</button>
+          <button class="btn btn-secondary" id="openUploadBtn">Upload CSV</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Executive KPI Strip -->
+    <section class="kpi-grid" id="kpiGrid">
+      <div class="kpi-card">
+        <div class="kpi-label">Match Rate (Closed + T+2)</div>
+        <div class="kpi-value" id="kpiMatchRate">--%</div>
+        <div class="kpi-sub" id="kpiMatchSub">Loading...</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Auto-Match Precision (Oracle)</div>
+        <div class="kpi-value emerald" id="kpiPrecision">--%</div>
+        <div class="kpi-sub" id="kpiPrecisionSub">Zero unsafe guesses</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Honest Exceptions (Open)</div>
+        <div class="kpi-value crimson" id="kpiExceptions">--</div>
+        <div class="kpi-sub" id="kpiExposure">Exposure: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Cleared Cash + T+2 Pipeline</div>
+        <div class="kpi-value navy" id="kpiCash">--</div>
+        <div class="kpi-sub" id="kpiCashSub">T+2 Float: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">MDR Overcharge & ITC at Risk</div>
+        <div class="kpi-value amber" id="kpiTax">--</div>
+        <div class="kpi-sub" id="kpiTaxSub">GSTR-2B ITC Verified: --</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Throughput & Latency</div>
+        <div class="kpi-value" id="kpiThroughput">--</div>
+        <div class="kpi-sub" id="kpiLatency">-- ms end-to-end</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview">Overview & Verification</button>
+      <button class="tab-btn" data-tab="exceptions">
+        Honest Exceptions <span class="badge" id="excTabBadge">0</span>
+      </button>
+      <button class="tab-btn" data-tab="settlements">Settlements & 3-Way Ledger</button>
+      <button class="tab-btn" data-tab="tax">Tax-Line, MDR & GSTR-2B</button>
+      <button class="tab-btn" data-tab="cash">Cash Position & 14d Forecast</button>
+      <button class="tab-btn" data-tab="qa">Settlement Q&A & Exports</button>
+    </nav>
+
+    <!-- TAB 1: Overview & Verification -->
+    <section class="tab-panel active" id="tab-overview">
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>6-Step Controller Agent Pipeline</h2>
+            <span class="mono-tag" id="runIdTag">RUN-001</span>
+          </div>
+          <div id="agentStepsList" class="steps-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Verification & Accuracy Proof</h2>
+            <span class="mono-tag">NO PEEKING ORACLE</span>
+          </div>
+          <div id="reconFunnel" class="funnel-box"></div>
+          <h3 class="subhead">Accounting Conservation Invariants</h3>
+          <div id="conservationChecks" class="checks-list"></div>
+          <h3 class="subhead">Ground-Truth Benchmark</h3>
+          <div id="oracleMetrics" class="oracle-grid"></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Balanced Double-Entry Journal Entries (Ready for ERP)</h2>
+          <a href="/api/export/journal_entries.json" class="btn btn-sm btn-secondary">Download JEs (.json)</a>
+        </div>
+        <div id="journalEntriesBox" class="je-grid"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: Honest Exceptions Workbench -->
+    <section class="tab-panel" id="tab-exceptions">
+      <div class="card">
+        <div class="card-header">
+          <h2>Honest Exception Register — Unresolvable & Anomalous Items</h2>
+          <a href="/api/export/exceptions.csv" class="btn btn-sm btn-secondary">Export Exceptions CSV</a>
+        </div>
+        <div class="filter-bar" id="excCategoryFilters"></div>
+        <div class="split-workbench">
+          <div class="exc-list" id="excList"></div>
+          <div class="exc-detail" id="excDetail">
+            <div class="empty-state">Select an exception on the left to inspect forensic evidence and resolve or escalate.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Settlements & 3-Way Ledger -->
+    <section class="tab-panel" id="tab-settlements">
+      <div class="card">
+        <div class="card-header">
+          <h2>Razorpay Settlement Batches (Formula & Bank UTR Proof)</h2>
+          <span class="mono-tag">Payments - Refunds +/- Adj - MDR - GST = Bank Credit</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="settlementsTable">
+            <thead>
+              <tr>
+                <th>Settlement ID</th>
+                <th>Bank UTR</th>
+                <th>Settled Date</th>
+                <th>Txns</th>
+                <th class="num">Gross Pay</th>
+                <th class="num">Refunds</th>
+                <th class="num">Adj</th>
+                <th class="num">MDR + GST</th>
+                <th class="num">Expected Net</th>
+                <th class="num">Bank Credit</th>
+                <th>Bank Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>3-Way Matched Transaction Ledger</h2>
+          <div class="inline-controls">
+            <input type="text" id="ledgerSearchInput" placeholder="Search order_id, pay_id, UTR, ERP ref..." />
+            <a href="/api/export/matched_ledger.csv" class="btn btn-sm btn-secondary">Export CSV</a>
+          </div>
+        </div>
+        <div class="table-wrap max-h-420">
+          <table class="data-table" id="matchedLedgerTable">
+            <thead>
+              <tr>
+                <th>Match ID</th>
+                <th>Status</th>
+                <th>Rule</th>
+                <th>ERP Ref</th>
+                <th>Razorpay ID</th>
+                <th>Order ID</th>
+                <th>Settlement / UTR</th>
+                <th class="num">Gross</th>
+                <th class="num">MDR</th>
+                <th class="num">GST</th>
+                <th class="num">Net</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: Tax-Line, MDR & GSTR-2B -->
+    <section class="tab-panel" id="tab-tax">
+      <div class="card">
+        <div class="card-header">
+          <h2>Contracted Merchant Rate Card vs Billed MDR Audit</h2>
+          <div id="rateCardPills" class="pill-row"></div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="mdrBreakdownTable">
+            <thead>
+              <tr>
+                <th>Payment Instrument</th>
+                <th class="num">Count</th>
+                <th class="num">Gross Volume</th>
+                <th class="num">Expected MDR</th>
+                <th class="num">Charged MDR</th>
+                <th class="num">MDR Variance</th>
+                <th class="num">18% GST Charged</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>GSTR-2B Input Tax Credit (ITC) Settlement Reconciliation (SAC 998599)</h2>
+          <span class="mono-tag" id="itcBadge">ITC Summary</span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="gstr2bTable">
+            <thead>
+              <tr>
+                <th>Settlement ID</th>
+                <th>Date</th>
+                <th>Tax Invoice ID</th>
+                <th class="num">Taxable MDR Fee</th>
+                <th class="num">Recon GST</th>
+                <th class="num">GSTR-2B GST</th>
+                <th class="num">Variance</th>
+                <th>ITC Status</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: Cash Position & 14-Day Forecaster -->
+    <section class="tab-panel" id="tab-cash">
+      <div class="cash-bridge-grid" id="cashBridgeGrid"></div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>14-Day RBI Working-Day Cash Trajectory (Conservative / Base / Optimistic)</h2>
+          <span class="mono-tag">Skips Sundays, 2nd/4th Sat & RBI Holidays</span>
+        </div>
+        <div id="cashChartContainer" class="chart-wrap"></div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Daily Liquidity & T+2 Settlement Schedule</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="forecastTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>RBI Calendar</th>
+                <th class="num">Opening</th>
+                <th class="num">Confirmed T+2</th>
+                <th class="num">Projected Net</th>
+                <th class="num">Refund Drag</th>
+                <th class="num">Outflows</th>
+                <th class="num">Conservative</th>
+                <th class="num">Base Closing</th>
+                <th class="num">Optimistic</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: Settlement Q&A Agent & Exports -->
+    <section class="tab-panel" id="tab-qa">
+      <div class="two-col-qa">
+        <div class="card">
+          <div class="card-header">
+            <h2>Settlement & Cash Q&A Agent (Tool-Grounded)</h2>
+            <span class="mono-tag">ZERO HALLUCINATED FIGURES</span>
+          </div>
+          <div class="qa-prompts" id="qaQuickPrompts"></div>
+          <div class="qa-history" id="qaHistory"></div>
+          <form id="qaForm" class="qa-form">
+            <input type="text" id="qaInput" placeholder="Ask about a settlement ID, UTR, MDR overcharge, ambiguous UPI, or cash on 2026-12-15..." required />
+            <button type="submit" class="btn btn-primary">Ask Controller</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Audit-Ready Close Pack Exports</h2>
+          </div>
+          <div class="export-list">
+            <a class="export-item" href="/api/export/close_report.md">
+              <div>
+                <strong>Executive Close Report (.md)</strong>
+                <div class="muted">Full reconciliation scorecard, honest exceptions, tax audit & forecast</div>
+              </div>
+              <span class="btn btn-sm btn-primary">Download</span>
+            </a>
+            <a class="export-item" href="/api/export/exceptions.csv">
+              <div>
+                <strong>Exceptions Register (.csv)</strong>
+                <div class="muted">All unresolved discrepancies with exposure, UTR & owner</div>
+              </div>
+              <span class="btn btn-sm btn-secondary">Download</span>
+            </a>
+            <a class="export-item" href="/api/export/matched_ledger.csv">
+              <div>
+                <strong>3-Way Matched Ledger (.csv)</strong>
+                <div class="muted">ERP ↔ Razorpay ↔ Bank verified lines + T+2 in-transit</div>
+              </div>
+              <span class="btn btn-sm btn-secondary">Download</span>
+            </a>
+            <a class="export-item" href="/api/export/journal_entries.json">
+              <div>
+                <strong>Double-Entry Journal Entries (.json)</strong>
+                <div class="muted">Balanced ERP entries (NetSuite / Zoho Books / Tally ready)</div>
+              </div>
+              <span class="btn btn-sm btn-secondary">Download</span>
+            </a>
+            <a class="export-item" href="/api/export/verification_report.json">
+              <div>
+                <strong>Verification & Benchmark Proof (.json)</strong>
+                <div class="muted">Conservation drift checks + ground-truth precision/recall metrics</div>
+              </div>
+              <span class="btn btn-sm btn-secondary">Download</span>
+            </a>
+          </div>
+          <h3 class="subhead mt-16">Live Close Markdown Preview</h3>
+          <pre id="closeMdPreview" class="md-preview"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Upload Custom CSV Modal -->
+  <div class="modal-backdrop" id="uploadModal" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Run Close Loop on Custom CSV Batch</h3>
+        <button class="btn btn-sm btn-secondary" id="closeUploadBtn">Close</button>
+      </div>
+      <p class="muted">Paste or upload CSV contents matching the Razorpay/ERP/Bank schema (or leave optional fields blank to test partial feeds).</p>
+      <div class="upload-grid">
+        <label>
+          <span>ERP Orders CSV (<code>erp_orders.csv</code>)</span>
+          <input type="file" accept=".csv" data-target="csvErp" />
+          <textarea id="csvErp" rows="4" placeholder="erp_ref,order_id,customer_id,txn_type,expected_amount_paise,method,captured_date,captured_at,erp_status"></textarea>
+        </label>
+        <label>
+          <span>Razorpay Recon CSV (<code>razorpay_recon.csv</code>)</span>
+          <input type="file" accept=".csv" data-target="csvRecon" />
+          <textarea id="csvRecon" rows="4" placeholder="entity_id,txn_type,order_id,method,card_network,is_international,amount_paise,fee_paise,tax_paise,tds_paise,credit_paise,debit_paise,settlement_id,settlement_utr,captured_at,settled_at"></textarea>
+        </label>
+        <label>
+          <span>Bank Statement CSV (<code>bank_statement.csv</code>)</span>
+          <input type="file" accept=".csv" data-target="csvBank" />
+          <textarea id="csvBank" rows="4" placeholder="bank_txn_id,value_date,narration,utr,credit_paise,debit_paise,closing_balance_paise"></textarea>
+        </label>
+        <label>
+          <span>GST Invoices CSV (<code>razorpay_gst_invoices.csv</code>)</span>
+          <input type="file" accept=".csv" data-target="csvGst" />
+          <textarea id="csvGst" rows="4" placeholder="tax_invoice_id,settlement_id,invoice_date,sac_code,taxable_fee_paise,cgst_paise,sgst_paise,igst_paise,total_gst_paise,gstr2b_status"></textarea>
+        </label>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" id="submitCustomBatchBtn">Execute Custom Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,57 @@
+{
+  "conservation_checks": [
+    {
+      "name": "Bank Cash Conservation (Opening + Credits - Debits = Closing)",
+      "passed": true,
+      "drift_paise": 0,
+      "detail": "Drift: 0 paise across 10 bank lines"
+    },
+    {
+      "name": "Razorpay Settlement Formula (Gross - Refunds +/- Adj - Fee - GST = Net)",
+      "passed": true,
+      "drift_paise": 0,
+      "detail": "Verified 10 settlement batches; unbalanced: 0"
+    },
+    {
+      "name": "Zero Silent Drops (100% Partition Completeness)",
+      "passed": true,
+      "drift_paise": 0,
+      "detail": "All 120 Razorpay rows explicitly classified; drops: 0"
+    },
+    {
+      "name": "Double-Entry Journal Balance (Total Dr == Total Cr)",
+      "passed": true,
+      "drift_paise": 0,
+      "detail": "Generated 3 balanced JEs; unbalanced: 0"
+    }
+  ],
+  "all_conservation_passed": true,
+  "total_recon_records": 120,
+  "cleanly_matched_count": 87,
+  "in_transit_count": 12,
+  "exception_record_count": 21,
+  "total_exceptions_raised": 20,
+  "open_exceptions_count": 20,
+  "match_rate_pct": 82.5,
+  "rupee_verified_paise": 134165900,
+  "rupee_total_paise": 168885500,
+  "rupee_coverage_pct": 79.44,
+  "unresolved_exposure_paise": 26392419,
+  "throughput_records_per_sec": 31882.4,
+  "elapsed_ms": 8.03,
+  "ground_truth_benchmark": {
+    "evaluated_records": 123,
+    "true_positive_clean_matches": 99,
+    "false_positive_unsafe_matches": 0,
+    "false_alarm_on_clean": 0,
+    "false_alarm_ids": [],
+    "unsafe_match_ids": [],
+    "true_positive_exceptions": 24,
+    "false_negative_missed_exceptions": 0,
+    "missed_exception_ids": [],
+    "auto_match_precision_pct": 100.0,
+    "clean_match_recall_pct": 100.0,
+    "exception_detection_recall_pct": 100.0,
+    "exception_category_accuracy_pct": 100.0
+  }
+}
