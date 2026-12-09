@@ -119,7 +119,7 @@ export default function App() {
                 className="btn btn-secondary"
                 onClick={() => setUploadOpen(true)}
               >
-                Upload CSV
+                Upload CSV / PDF
               </button>
             </div>
           </div>

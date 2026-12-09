@@ -1,38 +1,122 @@
 import React, { useState } from "react";
+import { extractSingleTableCsvFromPdf, parseFinanceBatchPdf } from "../engine/pdfParser.js";
 
 export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
   const [erpCsv, setErpCsv] = useState("");
   const [reconCsv, setReconCsv] = useState("");
   const [bankCsv, setBankCsv] = useState("");
   const [gstCsv, setGstCsv] = useState("");
+  const [pdfStatus, setPdfStatus] = useState("");
+  const [pdfError, setPdfError] = useState("");
+  const [busy, setBusy] = useState(false);
 
   if (!open) return null;
 
-  async function readFile(e, setter) {
+  async function readSingleFile(e, setter) {
     const f = e.target.files?.[0];
     if (!f) return;
-    setter(await f.text());
+    setPdfError("");
+    if (f.name.toLowerCase().endsWith(".pdf")) {
+      setBusy(true);
+      try {
+        const buf = await f.arrayBuffer();
+        const csvText = await extractSingleTableCsvFromPdf(buf);
+        setter(csvText);
+        setPdfStatus(`Extracted CSV table from ${f.name}`);
+      } catch (err) {
+        setPdfError(`Failed to parse PDF ${f.name}: ${err.message}`);
+      } finally {
+        setBusy(false);
+      }
+    } else {
+      setter(await f.text());
+    }
+  }
+
+  async function handleUnifiedPdf(e) {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    setPdfError("");
+    setPdfStatus("");
+    setBusy(true);
+    try {
+      const buf = await f.arrayBuffer();
+      const parsed = await parseFinanceBatchPdf(buf);
+      setErpCsv(parsed.erpCsv);
+      setReconCsv(parsed.reconCsv);
+      setBankCsv(parsed.bankCsv);
+      setGstCsv(parsed.gstCsv);
+      const { erp, recon, bank, gst } = parsed.counts;
+      if (erp + recon + bank + gst === 0) {
+        setPdfError("No [ERP_ORDERS] / [RAZORPAY_RECON] / [BANK_STATEMENT] / [GST_INVOICES] tables found in PDF.");
+      } else {
+        setPdfStatus(
+          `Parsed ${f.name}: ${erp} ERP orders • ${recon} Razorpay recon • ${bank} bank lines • ${gst} GST invoices`
+        );
+      }
+    } catch (err) {
+      setPdfError(`Failed to parse PDF ${f.name}: ${err.message}`);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <div className="modal-backdrop">
       <div className="modal-card">
         <div className="modal-header">
-          <h3>Run Close Loop on Custom CSV Batch</h3>
+          <h3>Run Close Loop on Custom CSV / PDF Batch</h3>
           <button type="button" className="btn btn-sm btn-secondary" onClick={onClose}>
             Close
           </button>
         </div>
         <p className="muted">
-          Paste or upload CSV contents matching the Razorpay/ERP/Bank schema (or leave optional
-          fields blank to test partial feeds).
+          Upload a unified Finance-Ops PDF (like <code>sample_razorpay_batch.pdf</code>) to
+          auto-extract all 4 tables, or upload/paste individual <code>.csv</code> /{" "}
+          <code>.pdf</code> files below.
         </p>
+
+        <div
+          style={{
+            background: "#eaf3ff",
+            border: "1px solid #bfdbfe",
+            borderRadius: 8,
+            padding: "10px 12px",
+            marginBottom: 12,
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div>
+              <strong style={{ color: "#072654" }}>Quick Upload: Unified Batch PDF (.pdf)</strong>
+              <div className="muted">Auto-extracts ERP Orders, Razorpay Recon, Bank Statement & GST Invoices</div>
+            </div>
+            <input
+              type="file"
+              accept=".pdf,application/pdf"
+              aria-label="Upload Unified Batch PDF"
+              onChange={handleUnifiedPdf}
+              disabled={busy}
+            />
+          </div>
+          {busy && <div className="muted" style={{ marginTop: 6 }}>Extracting PDF tables...</div>}
+          {pdfStatus && (
+            <div style={{ marginTop: 6, color: "#0d9464", fontWeight: 600, fontSize: 12 }}>
+              {pdfStatus}
+            </div>
+          )}
+          {pdfError && (
+            <div style={{ marginTop: 6, color: "#cf2e3a", fontWeight: 600, fontSize: 12 }}>
+              {pdfError}
+            </div>
+          )}
+        </div>
+
         <div className="upload-grid">
           <label>
             <span>
-              ERP Orders CSV (<code>erp_orders.csv</code>)
+              ERP Orders (<code>.csv</code> or <code>.pdf</code>)
             </span>
-            <input type="file" accept=".csv" onChange={(e) => readFile(e, setErpCsv)} />
+            <input type="file" accept=".csv,.pdf" onChange={(e) => readSingleFile(e, setErpCsv)} />
             <textarea
               rows={4}
               value={erpCsv}
@@ -42,9 +126,9 @@ export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
           </label>
           <label>
             <span>
-              Razorpay Recon CSV (<code>razorpay_recon.csv</code>)
+              Razorpay Recon (<code>.csv</code> or <code>.pdf</code>)
             </span>
-            <input type="file" accept=".csv" onChange={(e) => readFile(e, setReconCsv)} />
+            <input type="file" accept=".csv,.pdf" onChange={(e) => readSingleFile(e, setReconCsv)} />
             <textarea
               rows={4}
               value={reconCsv}
@@ -54,9 +138,9 @@ export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
           </label>
           <label>
             <span>
-              Bank Statement CSV (<code>bank_statement.csv</code>)
+              Bank Statement (<code>.csv</code> or <code>.pdf</code>)
             </span>
-            <input type="file" accept=".csv" onChange={(e) => readFile(e, setBankCsv)} />
+            <input type="file" accept=".csv,.pdf" onChange={(e) => readSingleFile(e, setBankCsv)} />
             <textarea
               rows={4}
               value={bankCsv}
@@ -66,9 +150,9 @@ export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
           </label>
           <label>
             <span>
-              GST Invoices CSV (<code>razorpay_gst_invoices.csv</code>)
+              GST Invoices (<code>.csv</code> or <code>.pdf</code>)
             </span>
-            <input type="file" accept=".csv" onChange={(e) => readFile(e, setGstCsv)} />
+            <input type="file" accept=".csv,.pdf" onChange={(e) => readSingleFile(e, setGstCsv)} />
             <textarea
               rows={4}
               value={gstCsv}
@@ -81,6 +165,7 @@ export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
           <button
             type="button"
             className="btn btn-primary"
+            disabled={busy || (!erpCsv.trim() && !reconCsv.trim())}
             onClick={() => onSubmitCustom({ erpCsv, reconCsv, bankCsv, gstCsv })}
           >
             Execute Custom Close
