@@ -89,6 +89,7 @@ def verify_close(
     # or explicitly flagged in exceptions/impacted sets.
     exception_refs = {e.primary_ref for e in all_exceptions}
     clean_matched_ids: set[str] = set()
+    auto_clean_matched_ids: set[str] = set()
     clean_in_transit_ids: set[str] = set()
 
     for m in recon_result.matches:
@@ -99,6 +100,8 @@ def verify_close(
             clean_in_transit_ids.add(eid)
         else:
             clean_matched_ids.add(eid)
+            if m.status != "MANUALLY_RESOLVED":
+                auto_clean_matched_ids.add(eid)
 
     accounted_recon_ids = (
         clean_matched_ids
@@ -186,7 +189,7 @@ def verify_close(
         for rec_id, info in gt_recs.items():
             is_true_exc = bool(info.get("has_exception", False))
             exp_cat = info.get("expected_category", "")
-            is_predicted_clean = rec_id in (clean_matched_ids | clean_in_transit_ids)
+            is_predicted_auto_clean = rec_id in (auto_clean_matched_ids | clean_in_transit_ids)
             is_predicted_exc = (
                 rec_id in detected_cats_by_ref
                 or rec_id in recon_result.impacted_entity_ids
@@ -194,13 +197,13 @@ def verify_close(
             )
 
             if not is_true_exc:
-                if is_predicted_clean:
+                if is_predicted_auto_clean:
                     tp_clean += 1
                 else:
                     fn_clean_false_alarm += 1
                     false_alarm_ids.append(rec_id)
             else:
-                if is_predicted_clean:
+                if is_predicted_auto_clean:
                     fp_unsafe_match += 1
                     unsafe_ids.append(rec_id)
                 elif is_predicted_exc:

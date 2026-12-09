@@ -28,13 +28,15 @@ python main.py qa "Show MDR overcharges and GST ITC at risk"
 python main.py qa "What is our projected cash on 2026-12-15?"
 ```
 
-### 3. Launch the Interactive Web Workbench
+### 3. Launch the Interactive React.js Web Workbench
 ```bash
-python main.py serve --port 8765
-# or using npm from either the root or frontend/ directory:
+cd frontend
+npm install
+npm run dev
+# or from the project root:
 npm start
 ```
-Then open `http://127.0.0.1:8765` in your browser.
+Then open `http://localhost:5173` in your browser.
 
 ### 4. Run Unit, Benchmark & Integration Tests
 ```bash

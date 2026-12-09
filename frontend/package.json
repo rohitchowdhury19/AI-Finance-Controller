@@ -2,12 +2,21 @@
   "name": "razorpay-ai-finance-controller-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "Self-contained Web Workbench for Razorpay AI Finance Controller",
+  "type": "module",
+  "description": "React.js + Vite Web Workbench for Razorpay AI Finance Controller",
   "scripts": {
-    "dev": "python ../main.py serve --port 8765",
-    "start": "python ../main.py serve --port 8765",
-    "build": "node --check app.js",
-    "check": "node --check app.js",
-    "test": "node --check app.js && python -m unittest discover -s ../tests -t .. -v"
+    "dev": "vite",
+    "start": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "razorpay-ai-finance-controller": "file:..",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
   }
 }

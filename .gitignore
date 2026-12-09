@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+
+# Node / React / Vite
+node_modules/
+frontend/node_modules/
+frontend/dist/
+npm-debug.log*
+
+# OS / Env
+.DS_Store
+Thumbs.db
+.env

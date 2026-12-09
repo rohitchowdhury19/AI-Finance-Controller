@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import mimetypes
 import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -23,6 +24,7 @@ from .synthetic_generator import (
 )
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+FRONTEND_DIST_DIR = FRONTEND_DIR / "dist"
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "sample_batch"
 
 
@@ -141,9 +143,20 @@ def make_handler(state: ControllerState):
         def log_message(self, format: str, *args: Any) -> None:
             return  # silence noisy stderr request logging
 
+        def _send_cors_headers(self) -> None:
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self._send_cors_headers()
+            self.end_headers()
+
         def _send_json(self, data: Any, status: int = 200) -> None:
             body = json.dumps(data).encode("utf-8")
             self.send_response(status)
+            self._send_cors_headers()
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
@@ -156,8 +169,10 @@ def make_handler(state: ControllerState):
                 return
             body = path.read_bytes()
             self.send_response(HTTPStatus.OK)
+            self._send_cors_headers()
             self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(body)
 
@@ -170,15 +185,17 @@ def make_handler(state: ControllerState):
             parsed = urlparse(self.path)
             path = parsed.path
 
+            dist_root = FRONTEND_DIST_DIR if FRONTEND_DIST_DIR.exists() else FRONTEND_DIR
             if path == "/" or path == "/index.html":
-                self._send_file(FRONTEND_DIR / "index.html", "text/html; charset=utf-8")
+                self._send_file(dist_root / "index.html", "text/html; charset=utf-8")
                 return
-            if path == "/styles.css":
-                self._send_file(FRONTEND_DIR / "styles.css", "text/css; charset=utf-8")
-                return
-            if path == "/app.js":
-                self._send_file(FRONTEND_DIR / "app.js", "application/javascript; charset=utf-8")
-                return
+            if path.startswith("/assets/"):
+                rel = path.lstrip("/")
+                target = (dist_root / rel).resolve()
+                if str(target).startswith(str(dist_root.resolve())) and target.is_file():
+                    ctype, _ = mimetypes.guess_type(str(target))
+                    self._send_file(target, ctype or "application/octet-stream")
+                    return
 
             if path == "/api/state":
                 with state.lock:

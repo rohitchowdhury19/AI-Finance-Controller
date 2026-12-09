@@ -4,10 +4,10 @@
   "private": true,
   "description": "Razorpay AI Finance Controller — Run the books and the cash position",
   "scripts": {
-    "dev": "python main.py serve --port 8765",
-    "start": "python main.py serve --port 8765",
+    "dev": "npm --prefix frontend run dev",
+    "start": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
     "run-close": "python main.py run --seed 42 --records 120",
-    "build": "node --check frontend/app.js",
-    "test": "node --check frontend/app.js && python -m unittest discover -s tests -v"
+    "test": "npm --prefix frontend run build && python -m unittest discover -s tests -v"
   }
 }
