@@ -90,7 +90,7 @@ export default function App() {
             <span className="status-pill info">
               {gt.auto_match_precision_pct !== undefined
                 ? `PRECISION: ${gt.auto_match_precision_pct}% (${gt.false_positive_unsafe_matches} UNSAFE)`
-                : "CUSTOM BATCH (NO ORACLE)"}
+                : `CUSTOM BATCH (${v.unsafe_auto_guesses ?? 0} UNSAFE • NO ORACLE)`}
             </span>
 
             <div className="batch-controls">
@@ -139,13 +139,15 @@ export default function App() {
 
           <div className="kpi-card">
             <div className="kpi-label">Auto-Match Precision (Oracle)</div>
-            <div className="kpi-value emerald">
-              {gt.auto_match_precision_pct !== undefined ? `${gt.auto_match_precision_pct}%` : "N/A"}
+            <div className={`kpi-value ${gt.auto_match_precision_pct !== undefined ? "emerald" : "navy"}`}>
+              {gt.auto_match_precision_pct !== undefined
+                ? `${gt.auto_match_precision_pct}%`
+                : "No Oracle"}
             </div>
             <div className="kpi-sub">
               {gt.exception_detection_recall_pct !== undefined
                 ? `Exc Recall: ${gt.exception_detection_recall_pct}% • ${gt.false_positive_unsafe_matches} unsafe`
-                : "Custom CSV run"}
+                : `${v.unsafe_auto_guesses ?? 0} unsafe guesses • ${v.ambiguous_refused_count ?? 0} ambiguous refused`}
             </div>
           </div>
 

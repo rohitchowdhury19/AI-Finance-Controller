@@ -1130,6 +1130,20 @@ function verifyClose(rateCard, reconRows, bankRows, reconResult, taxImpactedIds,
     };
   }
 
+  const ambiguousRefusedCount = allExceptions.filter(
+    (e) => e.category === "AMBIGUOUS_CANDIDATE"
+  ).length;
+  const deterministicUnsafeCount = reconResult.matches.filter(
+    (m) =>
+      m.status !== "MANUALLY_RESOLVED" &&
+      ((m.match_rule !== "EXACT_ORDER_ID" && m.match_rule !== "DETERMINISTIC_FALLBACK") ||
+        (m.confidence ?? 0) < 0.95)
+  ).length;
+  const unsafeAutoGuesses =
+    gtBenchmark.false_positive_unsafe_matches !== undefined
+      ? Math.max(deterministicUnsafeCount, gtBenchmark.false_positive_unsafe_matches)
+      : deterministicUnsafeCount;
+
   return {
     conservation_checks: conservationChecks,
     all_conservation_passed: conservationChecks.every((c) => c.passed),
@@ -1139,6 +1153,8 @@ function verifyClose(rateCard, reconRows, bankRows, reconResult, taxImpactedIds,
     exception_record_count: totalRecon - cleanTotal,
     total_exceptions_raised: allExceptions.length,
     open_exceptions_count: openExcs.length,
+    ambiguous_refused_count: ambiguousRefusedCount,
+    unsafe_auto_guesses: unsafeAutoGuesses,
     match_rate_pct: matchRate,
     rupee_verified_paise: cleanRupees,
     rupee_total_paise: totalRupees,

@@ -54,6 +54,8 @@ class FinanceControllerTests(unittest.TestCase):
 
                 self.assertGreaterEqual(v.total_recon_records, size)
                 self.assertTrue(v.all_conservation_passed, f"Conservation failed: {v.conservation_checks}")
+                self.assertEqual(v.unsafe_auto_guesses, 0)
+                self.assertGreaterEqual(v.ambiguous_refused_count, 1)
                 self.assertEqual(gt["false_positive_unsafe_matches"], 0, f"Unsafe guesses: {gt['unsafe_match_ids']}")
                 self.assertEqual(gt["auto_match_precision_pct"], 100.0)
                 self.assertEqual(gt["clean_match_recall_pct"], 100.0, f"False alarms: {gt['false_alarm_ids']}")

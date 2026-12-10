@@ -33,6 +33,8 @@ class VerificationReport:
     unresolved_exposure_paise: int
     throughput_records_per_sec: float
     elapsed_ms: float
+    ambiguous_refused_count: int = 0
+    unsafe_auto_guesses: int = 0
     ground_truth_benchmark: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -45,6 +47,8 @@ class VerificationReport:
             "exception_record_count": self.exception_record_count,
             "total_exceptions_raised": self.total_exceptions_raised,
             "open_exceptions_count": self.open_exceptions_count,
+            "ambiguous_refused_count": self.ambiguous_refused_count,
+            "unsafe_auto_guesses": self.unsafe_auto_guesses,
             "match_rate_pct": self.match_rate_pct,
             "rupee_verified_paise": self.rupee_verified_paise,
             "rupee_total_paise": self.rupee_total_paise,
@@ -237,6 +241,18 @@ def verify_close(
             "exception_category_accuracy_pct": cat_acc,
         }
 
+    ambiguous_refused_count = sum(1 for e in all_exceptions if e.category == "AMBIGUOUS_CANDIDATE")
+    deterministic_unsafe_count = sum(
+        1
+        for m in recon_result.matches
+        if m.status != "MANUALLY_RESOLVED"
+        and (m.match_rule not in {"EXACT_ORDER_ID", "DETERMINISTIC_FALLBACK"} or m.confidence < 0.95)
+    )
+    unsafe_auto_guesses = max(
+        deterministic_unsafe_count,
+        int(gt_benchmark.get("false_positive_unsafe_matches", 0)),
+    )
+
     return VerificationReport(
         conservation_checks=conservation_checks,
         all_conservation_passed=all(c["passed"] for c in conservation_checks),
@@ -246,6 +262,8 @@ def verify_close(
         exception_record_count=exc_record_count,
         total_exceptions_raised=len(all_exceptions),
         open_exceptions_count=len(open_excs),
+        ambiguous_refused_count=ambiguous_refused_count,
+        unsafe_auto_guesses=unsafe_auto_guesses,
         match_rate_pct=match_rate,
         rupee_verified_paise=clean_rupees,
         rupee_total_paise=total_rupees,

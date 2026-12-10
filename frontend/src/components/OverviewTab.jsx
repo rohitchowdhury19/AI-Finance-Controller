@@ -114,7 +114,11 @@ export default function OverviewTab({ runState }) {
               </div>
             </div>
           ) : (
-            <div className="muted">Ground-truth benchmark is available on synthetic batches.</div>
+            <div className="muted">
+              No oracle attached on custom batch ({v.unsafe_auto_guesses ?? 0} unsafe guesses •{" "}
+              {v.ambiguous_refused_count ?? 0} ambiguous refused). Click <strong>Run Close Loop</strong>{" "}
+              for the synthetic Ground-Truth Oracle benchmark.
+            </div>
           )}
         </div>
       </div>
