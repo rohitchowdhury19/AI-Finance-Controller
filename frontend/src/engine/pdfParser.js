@@ -45,6 +45,22 @@ export async function extractLinesFromPdfBuffer(arrayBuffer) {
   return allLines;
 }
 
+const SECTION_HEADERS = [
+  { tag: "[ERP_ORDERS]", prefix: "erp_ref,order_id", key: "erpCsv" },
+  { tag: "[RAZORPAY_RECON]", prefix: "entity_id,txn_type", key: "reconCsv" },
+  { tag: "[BANK_STATEMENT]", prefix: "bank_txn_id,value_date", key: "bankCsv" },
+  { tag: "[GST_INVOICES]", prefix: "tax_invoice_id,settlement_id", key: "gstCsv" },
+];
+
+function matchSectionHeader(line) {
+  const upper = line.toUpperCase();
+  for (const h of SECTION_HEADERS) {
+    if (upper === h.tag) return { key: h.key, isTag: true };
+    if (line.startsWith(h.prefix)) return { key: h.key, isTag: false };
+  }
+  return null;
+}
+
 export async function parseFinanceBatchPdf(arrayBuffer) {
   const lines = await extractLinesFromPdfBuffer(arrayBuffer);
   const sections = {
@@ -56,19 +72,10 @@ export async function parseFinanceBatchPdf(arrayBuffer) {
 
   let current = null;
   for (const line of lines) {
-    const upper = line.toUpperCase();
-    if (upper === "[ERP_ORDERS]" || line.startsWith("erp_ref,order_id")) {
-      current = "erpCsv";
-      if (upper === "[ERP_ORDERS]") continue;
-    } else if (upper === "[RAZORPAY_RECON]" || line.startsWith("entity_id,txn_type")) {
-      current = "reconCsv";
-      if (upper === "[RAZORPAY_RECON]") continue;
-    } else if (upper === "[BANK_STATEMENT]" || line.startsWith("bank_txn_id,value_date")) {
-      current = "bankCsv";
-      if (upper === "[BANK_STATEMENT]") continue;
-    } else if (upper === "[GST_INVOICES]" || line.startsWith("tax_invoice_id,settlement_id")) {
-      current = "gstCsv";
-      if (upper === "[GST_INVOICES]") continue;
+    const matched = matchSectionHeader(line);
+    if (matched) {
+      current = matched.key;
+      if (matched.isTag) continue;
     }
 
     if (current && line.includes(",")) {
@@ -92,5 +99,31 @@ export async function parseFinanceBatchPdf(arrayBuffer) {
 
 export async function extractSingleTableCsvFromPdf(arrayBuffer) {
   const lines = await extractLinesFromPdfBuffer(arrayBuffer);
-  return lines.filter((l) => l.includes(",")).join("\n");
+  // Start at the first recognized CSV schema header, or fall back to the first wide CSV row (>= 4 columns)
+  let startIdx = lines.findIndex((l) => {
+    const m = matchSectionHeader(l);
+    return m && !m.isTag;
+  });
+  if (startIdx === -1) {
+    startIdx = lines.findIndex((l) => !/^\[.*\]$/.test(l) && l.split(",").length >= 4);
+  }
+  if (startIdx === -1) return "";
+
+  const startSection = matchSectionHeader(lines[startIdx]);
+  const out = [];
+  for (let i = startIdx; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (/^\[.*\]$/.test(line)) {
+      if (out.length > 0) break;
+      continue;
+    }
+    if (i > startIdx && startSection) {
+      const m = matchSectionHeader(line);
+      if (m && m.key !== startSection.key) break;
+    }
+    if (line.includes(",")) {
+      out.push(line);
+    }
+  }
+  return out.join("\n");
 }

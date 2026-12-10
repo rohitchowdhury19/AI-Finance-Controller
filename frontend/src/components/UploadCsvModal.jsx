@@ -13,28 +13,38 @@ export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
   if (!open) return null;
 
   async function readSingleFile(e, setter) {
-    const f = e.target.files?.[0];
+    const input = e.target;
+    const f = input.files?.[0];
     if (!f) return;
     setPdfError("");
+    setPdfStatus("");
     if (f.name.toLowerCase().endsWith(".pdf")) {
       setBusy(true);
       try {
         const buf = await f.arrayBuffer();
         const csvText = await extractSingleTableCsvFromPdf(buf);
-        setter(csvText);
-        setPdfStatus(`Extracted CSV table from ${f.name}`);
+        if (!csvText.trim()) {
+          setPdfError(`No CSV rows could be extracted from ${f.name}.`);
+        } else {
+          setter(csvText);
+          const rowCount = Math.max(0, csvText.trim().split(/\r?\n/).length - 1);
+          setPdfStatus(`Extracted ${rowCount} rows from ${f.name}`);
+        }
       } catch (err) {
         setPdfError(`Failed to parse PDF ${f.name}: ${err.message}`);
       } finally {
         setBusy(false);
+        input.value = "";
       }
     } else {
       setter(await f.text());
+      input.value = "";
     }
   }
 
   async function handleUnifiedPdf(e) {
-    const f = e.target.files?.[0];
+    const input = e.target;
+    const f = input.files?.[0];
     if (!f) return;
     setPdfError("");
     setPdfStatus("");
@@ -58,11 +68,17 @@ export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
       setPdfError(`Failed to parse PDF ${f.name}: ${err.message}`);
     } finally {
       setBusy(false);
+      input.value = "";
     }
   }
 
   return (
-    <div className="modal-backdrop">
+    <div
+      className="modal-backdrop"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className="modal-card">
         <div className="modal-header">
           <h3>Run Close Loop on Custom CSV / PDF Batch</h3>
