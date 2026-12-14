@@ -10,7 +10,7 @@ from .models import format_inr
 
 ID_PATTERNS = re.compile(
     r"\b(pay_[A-Za-z0-9]+|rfnd_[A-Za-z0-9]+|adj_[A-Za-z0-9]+|setl_[A-Za-z0-9]+|"
-    r"order_Rzp\d+|ERP-INV-\d+|HDFC-\d+|RZPX\d+|MISC\d+|EXC-\d+|TAX-\d+)\b",
+    r"order_Rzp\d+|ERP-INV-\d+|RZP-GST-[A-Za-z0-9-]+|HDFC-\d+|RZPX\d+|MISC\d+|EXC-\d+|TAX-\d+|M-\d+)\b",
     re.IGNORECASE,
 )
 DATE_ISO_RE = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
@@ -47,7 +47,22 @@ class SettlementQAAgent:
                 "citations": citations,
             }
 
-        # 2. Cash position / forward cash forecast / specific forecast date
+        # 2. Executive Close Summary / Match Rate / Precision / Throughput
+        cat_filter = self._infer_exception_category(q_low)
+        if cat_filter is None and any(
+            k in q_low
+            for k in ("summarize", "summary", "match rate", "precision", "recall", "throughput", "scorecard")
+        ):
+            res = self._tool_batch_metrics()
+            tool_calls.append({"tool": "batch_metrics", "args": {}, "result": res})
+            return {
+                "question": q,
+                "answer": self._format_executive_answer(res),
+                "tool_calls": tool_calls,
+                "citations": [self.run.run_id],
+            }
+
+        # 3. Cash position / forward cash forecast / specific forecast date
         if any(
             k in q_low
             for k in (
@@ -73,10 +88,10 @@ class SettlementQAAgent:
                 "citations": [f"Cash as of {res['as_of_date']}"] + ([target_date] if target_date else []),
             }
 
-        # 3. Tax / MDR / GST / ITC questions
+        # 4. Tax / MDR / GST / ITC questions
         if any(
             k in q_low
-            for k in ("mdr", "fee", "gst", "itc", "gstr", "tax", "rate card", "overcharge", "upi", "amex", "rupay")
+            for k in ("mdr", "fee", "gst", "itc", "gstr", "tax", "rate card", "overcharge", "billing")
         ):
             res = self._tool_tax_and_mdr()
             tool_calls.append({"tool": "tax_and_mdr_summary", "args": {}, "result": res})
@@ -89,14 +104,16 @@ class SettlementQAAgent:
                 "citations": citations,
             }
 
-        # 4. Exceptions / Unresolved / Ambiguous / Missing bank / Short credit / Chargeback
-        if any(
+        # 5. Exceptions / Unresolved / Ambiguous / Missing bank / Short credit / Chargeback
+        if cat_filter is not None or any(
             k in q_low
             for k in (
                 "exception",
                 "unresolved",
                 "could not resolve",
                 "ambiguous",
+                "flagged",
+                "refused",
                 "missing",
                 "short",
                 "orphan",
@@ -109,7 +126,6 @@ class SettlementQAAgent:
                 "exposure",
             )
         ):
-            cat_filter = self._infer_exception_category(q_low)
             res = self._tool_query_exceptions(cat_filter)
             tool_calls.append({"tool": "query_exceptions", "args": {"category": cat_filter}, "result": res})
             for e in res["items"][:6]:
@@ -186,10 +202,21 @@ class SettlementQAAgent:
             for b in self.run.batch.bank_statement
             if target_low in (b.bank_txn_id.lower(), b.utr.lower())
         ]
+        gst_invs = [
+            g.to_dict()
+            for g in self.run.batch.gst_invoices
+            if target_low in (g.tax_invoice_id.lower(), g.settlement_id.lower())
+        ]
         matches = [
             m.to_dict()
             for m in self.run.recon_result.matches
-            if target_low in ((m.entity_id or "").lower(), (m.erp_ref or "").lower(), m.order_id.lower())
+            if target_low
+            in (
+                m.match_id.lower(),
+                (m.entity_id or "").lower(),
+                (m.erp_ref or "").lower(),
+                m.order_id.lower(),
+            )
         ]
         related_excs = [
             e.to_dict()
@@ -208,6 +235,7 @@ class SettlementQAAgent:
             "recon_rows": recon,
             "erp_orders": erp,
             "bank_rows": bank,
+            "gst_invoices": gst_invs,
             "matches": matches,
             "exceptions": related_excs,
         }
@@ -373,6 +401,11 @@ class SettlementQAAgent:
             for b in res["bank_rows"]:
                 lines.append(
                     f"- **Bank `{b['bank_txn_id']}`:** {b['value_date']} Credit `{format_inr(b['credit_paise'])}` UTR `{b['utr']}` (`{b['narration']}`)"
+                )
+        if res.get("gst_invoices"):
+            for g in res["gst_invoices"]:
+                lines.append(
+                    f"- **GST Invoice `{g['tax_invoice_id']}`:** Settlement `{g['settlement_id']}`, Taxable MDR `{format_inr(g['taxable_fee_paise'])}`, GST `{format_inr(g['total_gst_paise'])}` (`{g['gstr2b_status']}`)"
                 )
         if res["exceptions"]:
             lines.append("- **Exceptions:**")

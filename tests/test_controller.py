@@ -74,16 +74,23 @@ class FinanceControllerTests(unittest.TestCase):
         before_open = run.verification.open_exceptions_count
         before_matched = run.verification.cleanly_matched_count
         target_exc = ambig[0]
+        chosen_cand = target_exc.candidate_ids[0]
         event = run.resolve_exception(
             target_exc.exception_id,
             action="RESOLVE_MATCH",
-            candidate_id=target_exc.candidate_ids[0],
+            candidate_id=chosen_cand,
             note="Verified UPI VPA in Razorpay dashboard",
         )
         self.assertEqual(event["resolution_status"], "RESOLVED_MATCH")
         self.assertEqual(run.verification.open_exceptions_count, before_open - 1)
         self.assertEqual(run.verification.cleanly_matched_count, before_matched + 1)
         self.assertTrue(run.verification.all_conservation_passed)
+        # Claimed candidate should be removed from peer ambiguous exceptions and blocked from double-matching
+        for peer in run.all_exceptions:
+            if peer.exception_id != target_exc.exception_id and peer.category == "AMBIGUOUS_CANDIDATE":
+                self.assertNotIn(chosen_cand, peer.candidate_ids)
+        with self.assertRaises(ValueError):
+            run.resolve_exception(ambig[1].exception_id, action="RESOLVE_MATCH", candidate_id=chosen_cand)
 
         # Test Escalation ticket generation for BANK_CREDIT_MISSING
         missing = next(e for e in run.all_exceptions if e.category == "BANK_CREDIT_MISSING")
@@ -125,6 +132,19 @@ class FinanceControllerTests(unittest.TestCase):
         r3 = qa.answer("Show MDR overcharge and GST ITC at risk")
         self.assertIn("700.00", r3["answer"])
         self.assertEqual(r3["tool_calls"][0]["tool"], "tax_and_mdr_summary")
+
+        r4 = qa.answer("Which UPI payments are flagged ambiguous and why?")
+        self.assertEqual(r4["tool_calls"][0]["tool"], "query_exceptions")
+        self.assertEqual(r4["tool_calls"][0]["args"]["category"], "AMBIGUOUS_CANDIDATE")
+
+        r5 = qa.answer("Summarize match rate, precision, and open exceptions")
+        self.assertEqual(r5["tool_calls"][0]["tool"], "batch_metrics")
+        self.assertIn("100.0%", r5["answer"])
+
+        inv_id = run.batch.gst_invoices[0].tax_invoice_id
+        r6 = qa.answer(f"Explain invoice {inv_id}")
+        self.assertEqual(r6["tool_calls"][0]["tool"], "lookup_entity")
+        self.assertIn(inv_id, r6["answer"])
 
     def test_http_server_end_to_end(self) -> None:
         state = ControllerState()

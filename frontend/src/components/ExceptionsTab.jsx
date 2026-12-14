@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { exceptionsToCsv } from "../engine/controller.js";
 import { downloadTextFile } from "./OverviewTab.jsx";
 
@@ -6,6 +6,11 @@ export default function ExceptionsTab({ runState, onResolve }) {
   const [filterCat, setFilterCat] = useState("ALL");
   const [selectedId, setSelectedId] = useState(null);
   const [lastTicket, setLastTicket] = useState(null);
+
+  useEffect(() => {
+    setSelectedId(null);
+    setLastTicket(null);
+  }, [runState.run_id]);
 
   const excs = runState.exceptions;
   const counts = useMemo(() => {

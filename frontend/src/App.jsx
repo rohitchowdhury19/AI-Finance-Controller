@@ -50,26 +50,52 @@ export default function App() {
     const next = runFinanceController(batch, `RUN-${String(nextSeq).padStart(3, "0")}`);
     setRunSeq(nextSeq);
     setRunState(next);
+    setQaHistory([]);
+    setSettlementSearch("");
     showToast(
       `Closed ${next.verification.total_recon_records} Razorpay records at ${next.verification.throughput_records_per_sec} rec/sec`
     );
   }
 
   function handleCustomBatch(csvBundle) {
-    const nextSeq = runSeq + 1;
-    const batch = buildCustomBatchFromCsv(csvBundle);
-    const next = runFinanceController(batch, `CUSTOM-${String(nextSeq).padStart(3, "0")}`);
-    setRunSeq(nextSeq);
-    setRunState(next);
-    setUploadOpen(false);
-    showToast("Custom CSV batch reconciled!");
+    try {
+      const nextSeq = runSeq + 1;
+      const batch = buildCustomBatchFromCsv(csvBundle);
+      const next = runFinanceController(batch, `CUSTOM-${String(nextSeq).padStart(3, "0")}`);
+      setRunSeq(nextSeq);
+      setRunState(next);
+      setQaHistory([]);
+      setSettlementSearch("");
+      setUploadOpen(false);
+      showToast("Custom CSV batch reconciled!");
+    } catch (err) {
+      showToast(`Custom batch failed: ${err.message}`);
+    }
   }
 
   function handleResolveException(exceptionId, action, candidateId = null) {
-    const { nextState, event } = resolveExceptionInState(runState, exceptionId, action, candidateId);
-    setRunState(nextState);
-    showToast(`${exceptionId} updated to ${event.resolution_status}`);
-    return event;
+    try {
+      const { nextState, event } = resolveExceptionInState(runState, exceptionId, action, candidateId);
+      setRunState(nextState);
+      showToast(`${exceptionId} updated to ${event.resolution_status}`);
+      return event;
+    } catch (err) {
+      showToast(err.message);
+      return null;
+    }
+  }
+
+  function handleOpenDrawer(id) {
+    if (id === "settlements") setSettlementSearch("");
+    setActiveDrawer(id);
+  }
+
+  function handleToggleDrawer(id) {
+    setActiveDrawer((curr) => {
+      if (curr === id) return null;
+      if (id === "settlements") setSettlementSearch("");
+      return id;
+    });
   }
 
   function handleAskQa(questionText) {
@@ -184,7 +210,7 @@ export default function App() {
         runState={runState}
         activeDrawer={activeDrawer}
         onSelectHome={() => setActiveDrawer(null)}
-        onSelectDrawer={(id) => setActiveDrawer((curr) => (curr === id ? null : id))}
+        onSelectDrawer={handleToggleDrawer}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
       />
@@ -194,7 +220,7 @@ export default function App() {
           runState={runState}
           onRunBatch={handleRunBatch}
           onOpenUpload={() => setUploadOpen(true)}
-          onOpenDrawer={(id) => setActiveDrawer(id)}
+          onOpenDrawer={handleOpenDrawer}
           onSearchTransactions={handleSearchTransactions}
           qaHistory={qaHistory}
           onAskQa={handleAskQa}

@@ -712,6 +712,15 @@ body {
   pointer-events: none;
   font-size: 11px;
 }
+.bar-tooltip.tooltip-left {
+  left: 0;
+  transform: none;
+}
+.bar-tooltip.tooltip-right {
+  left: auto;
+  right: 0;
+  transform: none;
+}
 .bar-tooltip-date {
   font-weight: 700;
   color: var(--rzp-navy);

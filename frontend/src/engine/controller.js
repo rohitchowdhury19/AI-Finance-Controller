@@ -1406,11 +1406,20 @@ export function resolveExceptionInState(runState, exceptionId, action, candidate
   if (actionUpper === "RESOLVE_MATCH") {
     if (exc.category === "AMBIGUOUS_CANDIDATE") {
       const chosenId = candidateId || (exc.candidate_ids && exc.candidate_ids[0]);
+      if (!chosenId) throw new Error("candidate_id is required to resolve AMBIGUOUS_CANDIDATE.");
+      if (nextMatched.has(chosenId)) throw new Error(`Candidate ${chosenId} is already matched.`);
       const row = batch.razorpay_recon.find((r) => r.entity_id === chosenId);
       const erp = batch.erp_orders.find((o) => o.erp_ref === exc.primary_ref);
       if (row && erp) {
         nextImpacted.delete(row.entity_id);
         nextMatched.add(row.entity_id);
+        for (const peer of nextExceptions) {
+          if (peer.exception_id !== exc.exception_id && peer.category === "AMBIGUOUS_CANDIDATE" && Array.isArray(peer.candidate_ids)) {
+            if (peer.candidate_ids.includes(chosenId)) {
+              peer.candidate_ids = peer.candidate_ids.filter((cid) => cid !== chosenId);
+            }
+          }
+        }
         const capD = row.captured_date || row.captured_at.slice(0, 10);
         const expD = addRbiWorkingDaysISO(capD, batch.rate_card.settlement_cycle_days, holidays);
         const setl = runState.settlementsMap[row.settlement_id];

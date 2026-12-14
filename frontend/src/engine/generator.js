@@ -973,60 +973,75 @@ export function parseCsvString(text) {
 
 export function buildCustomBatchFromCsv({ erpCsv, reconCsv, bankCsv, gstCsv }) {
   const rateCard = { ...DEFAULT_RATE_CARD };
-  const erpOrders = parseCsvString(erpCsv).map((r) => ({
-    erp_ref: r.erp_ref,
-    order_id: r.order_id || "",
-    customer_id: r.customer_id || "",
-    txn_type: r.txn_type,
-    expected_amount_paise: Number(r.expected_amount_paise || 0),
-    method: r.method,
-    captured_date: r.captured_date,
-    captured_at: r.captured_at || `${r.captured_date}T12:00:00+05:30`,
-    erp_status: r.erp_status || "captured",
-    notes: r.notes || "",
-  }));
-  const reconRows = parseCsvString(reconCsv).map((r) => ({
-    entity_id: r.entity_id,
-    txn_type: r.txn_type,
-    order_id: r.order_id || "",
-    method: r.method,
-    card_network: r.card_network || "",
-    is_international: (r.is_international || "false").toLowerCase() === "true",
-    amount_paise: Number(r.amount_paise || 0),
-    fee_paise: Number(r.fee_paise || 0),
-    tax_paise: Number(r.tax_paise || 0),
-    tds_paise: Number(r.tds_paise || 0),
-    credit_paise: Number(r.credit_paise || 0),
-    debit_paise: Number(r.debit_paise || 0),
-    settlement_id: r.settlement_id || "",
-    settlement_utr: r.settlement_utr || "",
-    captured_at: r.captured_at,
-    captured_date: (r.captured_at || "").slice(0, 10),
-    settled_at: r.settled_at || "",
-    instant_refund: (r.instant_refund || "false").toLowerCase() === "true",
-    notes: r.notes || "",
-  }));
-  const bankRows = parseCsvString(bankCsv).map((r) => ({
-    bank_txn_id: r.bank_txn_id,
-    value_date: r.value_date,
-    narration: r.narration || "",
-    utr: r.utr || "",
-    credit_paise: Number(r.credit_paise || 0),
-    debit_paise: Number(r.debit_paise || 0),
-    closing_balance_paise: Number(r.closing_balance_paise || 0),
-  }));
-  const gstRows = parseCsvString(gstCsv).map((r) => ({
-    tax_invoice_id: r.tax_invoice_id,
-    settlement_id: r.settlement_id,
-    invoice_date: r.invoice_date,
-    sac_code: r.sac_code || "998599",
-    taxable_fee_paise: Number(r.taxable_fee_paise || 0),
-    cgst_paise: Number(r.cgst_paise || 0),
-    sgst_paise: Number(r.sgst_paise || 0),
-    igst_paise: Number(r.igst_paise || 0),
-    total_gst_paise: Number(r.total_gst_paise || 0),
-    gstr2b_status: r.gstr2b_status || "AVAILABLE",
-  }));
+  const fallbackDate = rateCard.as_of_date;
+  const erpOrders = parseCsvString(erpCsv)
+    .filter((r) => (r.erp_ref || "").trim())
+    .map((r) => {
+      const capDate = (r.captured_date || (r.captured_at || "").slice(0, 10) || fallbackDate).slice(0, 10);
+      return {
+        erp_ref: r.erp_ref,
+        order_id: r.order_id || "",
+        customer_id: r.customer_id || "",
+        txn_type: r.txn_type || "sale",
+        expected_amount_paise: Number(r.expected_amount_paise || 0),
+        method: r.method || "upi",
+        captured_date: capDate,
+        captured_at: r.captured_at || `${capDate}T12:00:00+05:30`,
+        erp_status: r.erp_status || "captured",
+        notes: r.notes || "",
+      };
+    });
+  const reconRows = parseCsvString(reconCsv)
+    .filter((r) => (r.entity_id || "").trim())
+    .map((r) => {
+      const capAt = r.captured_at || `${fallbackDate}T12:00:00+05:30`;
+      return {
+        entity_id: r.entity_id,
+        txn_type: r.txn_type || "payment",
+        order_id: r.order_id || "",
+        method: r.method || "upi",
+        card_network: r.card_network || "",
+        is_international: (r.is_international || "false").toLowerCase() === "true",
+        amount_paise: Number(r.amount_paise || 0),
+        fee_paise: Number(r.fee_paise || 0),
+        tax_paise: Number(r.tax_paise || 0),
+        tds_paise: Number(r.tds_paise || 0),
+        credit_paise: Number(r.credit_paise || 0),
+        debit_paise: Number(r.debit_paise || 0),
+        settlement_id: r.settlement_id || "",
+        settlement_utr: r.settlement_utr || "",
+        captured_at: capAt,
+        captured_date: capAt.slice(0, 10),
+        settled_at: r.settled_at || "",
+        instant_refund: (r.instant_refund || "false").toLowerCase() === "true",
+        notes: r.notes || "",
+      };
+    });
+  const bankRows = parseCsvString(bankCsv)
+    .filter((r) => (r.bank_txn_id || "").trim())
+    .map((r) => ({
+      bank_txn_id: r.bank_txn_id,
+      value_date: r.value_date || fallbackDate,
+      narration: r.narration || "",
+      utr: r.utr || "",
+      credit_paise: Number(r.credit_paise || 0),
+      debit_paise: Number(r.debit_paise || 0),
+      closing_balance_paise: Number(r.closing_balance_paise || 0),
+    }));
+  const gstRows = parseCsvString(gstCsv)
+    .filter((r) => (r.tax_invoice_id || "").trim())
+    .map((r) => ({
+      tax_invoice_id: r.tax_invoice_id,
+      settlement_id: r.settlement_id || "",
+      invoice_date: r.invoice_date || fallbackDate,
+      sac_code: r.sac_code || "998599",
+      taxable_fee_paise: Number(r.taxable_fee_paise || 0),
+      cgst_paise: Number(r.cgst_paise || 0),
+      sgst_paise: Number(r.sgst_paise || 0),
+      igst_paise: Number(r.igst_paise || 0),
+      total_gst_paise: Number(r.total_gst_paise || 0),
+      gstr2b_status: r.gstr2b_status || "AVAILABLE",
+    }));
 
   return {
     rate_card: rateCard,

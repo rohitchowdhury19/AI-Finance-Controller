@@ -2,7 +2,7 @@
 
 import { formatINR } from "./models.js";
 
-const ID_RE = /\b(pay_[A-Za-z0-9]+|rfnd_[A-Za-z0-9]+|adj_[A-Za-z0-9]+|setl_[A-Za-z0-9]+|order_Rzp\d+|ERP-INV-\d+|HDFC-\d+|RZPX\d+|MISC\d+|EXC-\d+|TAX-\d+)\b/gi;
+const ID_RE = /\b(pay_[A-Za-z0-9]+|rfnd_[A-Za-z0-9]+|adj_[A-Za-z0-9]+|setl_[A-Za-z0-9]+|order_Rzp\d+|ERP-INV-\d+|RZP-GST-[A-Za-z0-9-]+|HDFC-\d+|RZPX\d+|MISC\d+|EXC-\d+|TAX-\d+|M-\d+)\b/gi;
 const DATE_ISO_RE = /\b(20\d{2}-\d{2}-\d{2})\b/;
 const MONTH_DAY_RE = /\b(dec|december|nov|november|jan|january)\s+(\d{1,2})\b/i;
 
@@ -77,13 +77,14 @@ export function answerFinanceQuestion(runState, question) {
           const reconRows = batch.razorpay_recon.filter((r) => [r.entity_id, r.order_id, r.settlement_utr].some((x) => (x || "").toLowerCase() === targetLow));
           const erpOrders = batch.erp_orders.filter((o) => [o.erp_ref, o.order_id].some((x) => (x || "").toLowerCase() === targetLow));
           const bankRows = batch.bank_statement.filter((b) => [b.bank_txn_id, b.utr].some((x) => (x || "").toLowerCase() === targetLow));
-          const matches = runState.matches.filter((m) => [m.entity_id, m.erp_ref, m.order_id].some((x) => (x || "").toLowerCase() === targetLow));
+          const gstInvoices = (batch.gst_invoices || []).filter((g) => [g.tax_invoice_id, g.settlement_id].some((x) => (x || "").toLowerCase() === targetLow));
+          const matches = runState.matches.filter((m) => [m.match_id, m.entity_id, m.erp_ref, m.order_id].some((x) => (x || "").toLowerCase() === targetLow));
           const relExcs = runState.exceptions.filter(
             (e) =>
               [e.primary_ref, e.order_id, e.settlement_id, e.utr].some((x) => (x || "").toLowerCase() === targetLow) ||
               (e.candidate_ids || []).includes(rawId)
           );
-          res = { kind: "ENTITY_TRACE", recon_rows: reconRows, erp_orders: erpOrders, bank_rows: bankRows, matches, exceptions: relExcs };
+          res = { kind: "ENTITY_TRACE", recon_rows: reconRows, erp_orders: erpOrders, bank_rows: bankRows, gst_invoices: gstInvoices, matches, exceptions: relExcs };
           const lines = [`### Forensic Trace for ${rawId}`];
           matches.forEach((m) =>
             lines.push(`- Match ${m.match_id} (${m.status} via ${m.match_rule}): ERP ${m.erp_ref} <-> Gateway ${m.entity_id} (${formatINR(m.gateway_amount_paise)}) -> Settlement ${m.settlement_id || "IN_TRANSIT"} -> Bank ${m.bank_txn_id || "PENDING"}`)
@@ -97,6 +98,9 @@ export function answerFinanceQuestion(runState, question) {
           bankRows.forEach((b) =>
             lines.push(`- Bank ${b.bank_txn_id}: ${b.value_date} Credit ${formatINR(b.credit_paise)} UTR ${b.utr} (${b.narration})`)
           );
+          gstInvoices.forEach((g) =>
+            lines.push(`- GST Invoice ${g.tax_invoice_id}: Settlement ${g.settlement_id}, Taxable MDR ${formatINR(g.taxable_fee_paise)}, GST ${formatINR(g.total_gst_paise)} (${g.gstr2b_status})`)
+          );
           relExcs.forEach((e) => lines.push(`- Exception ${e.exception_id} [${e.category}]: ${e.description}`));
           if (lines.length === 1) lines.push("No matching records found in current batch.");
           sections.push(lines.join("\n"));
@@ -108,7 +112,42 @@ export function answerFinanceQuestion(runState, question) {
     return { question: q, answer: sections.join("\n\n"), tool_calls: toolCalls, citations };
   }
 
-  // 2. Cash Position & Forecast
+  // 2. Executive Close Summary / Match Rate / Precision / Throughput
+  const catFilter = inferCategory(qLow);
+  if (catFilter === null && /(summarize|summary|match rate|precision|recall|throughput|scorecard)/.test(qLow)) {
+    const v = runState.verification;
+    const cs = runState.cash_summary;
+    const gt = v.ground_truth_benchmark || {};
+    const res = {
+      total_recon_records: v.total_recon_records,
+      match_rate_pct: v.match_rate_pct,
+      cleanly_matched_count: v.cleanly_matched_count,
+      in_transit_count: v.in_transit_count,
+      open_exceptions_count: v.open_exceptions_count,
+      unresolved_exposure_paise: v.unresolved_exposure_paise,
+      all_conservation_passed: v.all_conservation_passed,
+      throughput_records_per_sec: v.throughput_records_per_sec,
+      actual_cleared_cash_paise: cs.actual_cleared_cash_paise,
+      confirmed_in_transit_t2_paise: cs.confirmed_in_transit_t2_paise,
+      ground_truth_benchmark: gt,
+    };
+    toolCalls.push({ tool: "batch_metrics", args: {}, result: res });
+    const lines = [
+      "### Finance Controller Close Summary",
+      `- Match Rate: ${v.match_rate_pct}% (${v.cleanly_matched_count} settled clean + ${v.in_transit_count} T+2 in-transit out of ${v.total_recon_records} Razorpay records)`,
+      `- Open Exceptions: ${v.open_exceptions_count} items totaling ${formatINR(v.unresolved_exposure_paise)} exposure`,
+      `- Accounting Conservation: ${v.all_conservation_passed ? "ALL PASS" : "FAIL"} | Throughput: ${v.throughput_records_per_sec} records/sec`,
+      `- Cash: Cleared ${formatINR(cs.actual_cleared_cash_paise)} + T+2 Pipeline ${formatINR(cs.confirmed_in_transit_t2_paise)}`,
+    ];
+    if (gt.auto_match_precision_pct !== undefined) {
+      lines.push(
+        `- Benchmark vs Ground Truth: Precision ${gt.auto_match_precision_pct}% (${gt.false_positive_unsafe_matches} unsafe guesses), Exception Recall ${gt.exception_detection_recall_pct}%`
+      );
+    }
+    return { question: q, answer: lines.join("\n"), tool_calls: toolCalls, citations: [runState.run_id] };
+  }
+
+  // 3. Cash Position & Forecast
   if (/(cash|forecast|liquidity|balance|holiday|in-transit|t\+2|outflow|minimum|runway)/.test(qLow)) {
     const targetDate = extractDate(q);
     const cs = runState.cash_summary;
@@ -150,8 +189,8 @@ export function answerFinanceQuestion(runState, question) {
     return { question: q, answer: lines.join("\n"), tool_calls: toolCalls, citations: [cs.as_of_date] };
   }
 
-  // 3. Tax / MDR / GST / ITC
-  if (/(mdr|fee|gst|itc|gstr|tax|rate card|overcharge|upi|amex|rupay)/.test(qLow)) {
+  // 4. Tax / MDR / GST / ITC
+  if (/(mdr|fee|gst|itc|gstr|tax|rate card|overcharge|billing)/.test(qLow)) {
     const ta = runState.tax_audit;
     const res = {
       total_charged_fee_paise: ta.total_charged_fee_paise,
@@ -160,6 +199,7 @@ export function answerFinanceQuestion(runState, question) {
       total_gst_deducted_paise: ta.total_gst_deducted_paise,
       total_itc_verified_paise: ta.total_itc_verified_paise,
       total_itc_at_risk_paise: ta.total_itc_at_risk_paise,
+      method_breakdown: ta.method_breakdown,
       tax_exceptions: ta.exceptions,
     };
     toolCalls.push({ tool: "tax_and_mdr_summary", args: {}, result: res });
@@ -175,9 +215,8 @@ export function answerFinanceQuestion(runState, question) {
     return { question: q, answer: lines.join("\n"), tool_calls: toolCalls, citations: ta.exceptions.map((e) => e.exception_id) };
   }
 
-  // 4. Exceptions
-  if (/(exception|unresolved|could not resolve|ambiguous|missing|short|orphan|chargeback|dispute|overdue|duplicate|mismatch|risk|exposure)/.test(qLow)) {
-    const catFilter = inferCategory(qLow);
+  // 5. Exceptions
+  if (catFilter !== null || /(exception|unresolved|could not resolve|ambiguous|flagged|refused|missing|short|orphan|chargeback|dispute|overdue|duplicate|mismatch|risk|exposure)/.test(qLow)) {
     const items = catFilter ? runState.exceptions.filter((e) => e.category === catFilter) : runState.exceptions;
     const byCat = {};
     items.forEach((e) => {

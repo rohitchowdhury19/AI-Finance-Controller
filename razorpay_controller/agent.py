@@ -62,12 +62,18 @@ class FinanceControllerRun:
                 chosen_id = candidate_id or (exc.candidate_ids[0] if exc.candidate_ids else None)
                 if not chosen_id:
                     raise ValueError("candidate_id is required to resolve AMBIGUOUS_CANDIDATE.")
+                if chosen_id in self.recon_result.matched_entity_ids:
+                    raise ValueError(f"Candidate {chosen_id} is already matched.")
                 row = next((r for r in self.batch.razorpay_recon if r.entity_id == chosen_id), None)
                 erp = next((o for o in self.batch.erp_orders if o.erp_ref == exc.primary_ref), None)
                 if row and erp:
                     # Remove from impacted sets so match rate updates cleanly
                     self.recon_result.impacted_entity_ids.discard(row.entity_id)
                     self.recon_result.matched_entity_ids.add(row.entity_id)
+                    for peer in self.all_exceptions:
+                        if peer.exception_id != exc.exception_id and peer.category == "AMBIGUOUS_CANDIDATE":
+                            if chosen_id in peer.candidate_ids:
+                                peer.candidate_ids = [cid for cid in peer.candidate_ids if cid != chosen_id]
                     exp_d = add_rbi_working_days(
                         parse_date(row.captured_date),
                         self.batch.rate_card.settlement_cycle_days,

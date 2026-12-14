@@ -13,7 +13,7 @@
 | Honest Exceptions Escalated | 20 items (20 open) |
 | Unresolved Rupee Exposure | **₹2,63,924.19** |
 | Rupee Coverage (Verified) | 79.44% (₹13,41,659.00 / ₹16,88,855.00) |
-| Throughput & Latency | **31882.4 records/sec** (8.03 ms) |
+| Throughput & Latency | **56129.3 records/sec** (4.56 ms) |
 
 ### Conservation Invariants
 - **[PASS]** Bank Cash Conservation (Opening + Credits - Debits = Closing) — Drift: 0 paise across 10 bank lines

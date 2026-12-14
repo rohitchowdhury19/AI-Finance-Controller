@@ -33,7 +33,11 @@ function CashflowBars({ days }) {
               onMouseLeave={() => setHoveredIdx(null)}
             >
               {isHovered && (
-                <div className="bar-tooltip">
+                <div
+                  className={`bar-tooltip ${
+                    idx <= 1 ? "tooltip-left" : idx >= days.length - 2 ? "tooltip-right" : ""
+                  }`}
+                >
                   <div className="bar-tooltip-date">
                     {d.date} • {d.is_working_day ? "RBI Open" : d.holiday_reason}
                   </div>

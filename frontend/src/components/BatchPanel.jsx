@@ -47,6 +47,8 @@ export default function BatchPanel({
               value={batchSize}
               onChange={(e) => onBatchSizeChange(Number(e.target.value))}
             >
+              <option value={50}>50+ Recon Rows (Track Min Bar)</option>
+              <option value={60}>60 Recon Rows (Quick)</option>
               <option value={120}>120 Recon Rows (Standard)</option>
               <option value={250}>250 Recon Rows (High Vol)</option>
               <option value={500}>500 Recon Rows (Stress)</option>
