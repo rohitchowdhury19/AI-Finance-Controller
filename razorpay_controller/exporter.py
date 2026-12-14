@@ -239,7 +239,7 @@ def generate_close_markdown(
 ) -> str:
     """Render an executive, auditable Markdown Finance-Ops Close Report."""
     lines = [
-        f"# Razorpay AI Finance Controller — Close & Cash Report ({rate_card.as_of_date})",
+        f"# PayClose AI — Close & Cash Report ({rate_card.as_of_date})",
         "",
         f"**Merchant:** {rate_card.merchant_name} (`{rate_card.merchant_id}`) | **GSTIN:** `{rate_card.gstin}`",
         "",

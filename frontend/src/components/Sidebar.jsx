@@ -133,8 +133,8 @@ export default function Sidebar({
               </svg>
             </div>
             <div>
-              <div className="sidebar-brand-name">Razorpay AI</div>
-              <div className="sidebar-brand-sub">Finance Controller</div>
+              <div className="sidebar-brand-name">PayClose AI</div>
+              <div className="sidebar-brand-sub">AI Finance Controller</div>
             </div>
           </div>
 

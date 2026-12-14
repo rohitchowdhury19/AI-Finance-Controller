@@ -31,7 +31,7 @@ def cmd_run(args: argparse.Namespace) -> None:
     ta = run.tax_audit
 
     print("=" * 72)
-    print(f"RAZORPAY AI FINANCE CONTROLLER | CLOSE REPORT ({batch.rate_card.as_of_date})")
+    print(f"PAYCLOSE AI | CLOSE REPORT ({batch.rate_card.as_of_date})")
     print("=" * 72)
     print(f"Batch Volume       : {v.total_recon_records} Razorpay rows ({batch.stats()['total_records']} total source records)")
     print(f"Match Rate         : {v.match_rate_pct}% ({v.cleanly_matched_count} settled + {v.in_transit_count} T+2 in-transit)")
@@ -86,7 +86,7 @@ def cmd_qa(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Razorpay AI Finance Controller")
+    parser = argparse.ArgumentParser(description="PayClose AI — Razorpay AI Finance Controller")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_run = sub.add_parser("run", help="Run full close loop and print verification benchmark")

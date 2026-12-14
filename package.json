@@ -2,7 +2,7 @@
   "name": "razorpay-ai-finance-controller",
   "version": "1.0.0",
   "private": true,
-  "description": "Razorpay AI Finance Controller — Run the books and the cash position",
+  "description": "PayClose AI — Razorpay AI Finance Controller for books and cash position",
   "scripts": {
     "dev": "npm --prefix frontend run dev",
     "start": "npm --prefix frontend run dev",

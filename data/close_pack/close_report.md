@@ -1,4 +1,4 @@
-# Razorpay AI Finance Controller — Close & Cash Report (2026-12-09)
+# PayClose AI — Close & Cash Report (2026-12-09)
 
 **Merchant:** Kaveri Commerce Pvt Ltd (`merch_RzpDemoFin2026`) | **GSTIN:** `29AABCK1234F1Z5`
 
@@ -13,7 +13,7 @@
 | Honest Exceptions Escalated | 20 items (20 open) |
 | Unresolved Rupee Exposure | **₹2,63,924.19** |
 | Rupee Coverage (Verified) | 79.44% (₹13,41,659.00 / ₹16,88,855.00) |
-| Throughput & Latency | **56645.9 records/sec** (4.52 ms) |
+| Throughput & Latency | **140274.0 records/sec** (1.82 ms) |
 
 ### Conservation Invariants
 - **[PASS]** Bank Cash Conservation (Opening + Credits - Debits = Closing) — Drift: 0 paise across 10 bank lines

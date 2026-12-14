@@ -196,7 +196,7 @@ export default function App() {
     },
     {
       id: "qa",
-      title: "AI Finance Controller Q&A",
+      title: "PayClose AI — Settlement & Cash Q&A",
       subtitle: metaSubtitle,
       size: "md",
       render: () => (

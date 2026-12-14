@@ -171,7 +171,7 @@ class FinanceControllerTests(unittest.TestCase):
 
             with urllib.request.urlopen(f"{base}/api/export/close_report.md") as resp:
                 md = resp.read().decode("utf-8")
-                self.assertIn("Razorpay AI Finance Controller", md)
+                self.assertIn("PayClose AI", md)
         finally:
             srv.shutdown()
             srv.server_close()

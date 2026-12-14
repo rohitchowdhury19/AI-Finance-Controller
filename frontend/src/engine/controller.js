@@ -1168,7 +1168,7 @@ function verifyClose(rateCard, reconRows, bankRows, reconResult, taxImpactedIds,
 
 export function generateCloseMarkdown(rateCard, v, ta, cs, exceptions, journalEntries) {
   const lines = [
-    `# Razorpay AI Finance Controller — Close & Cash Report (${rateCard.as_of_date})`,
+    `# PayClose AI — Close & Cash Report (${rateCard.as_of_date})`,
     "",
     `**Merchant:** ${rateCard.merchant_name} (\`${rateCard.merchant_id}\`) | **GSTIN:** \`${rateCard.gstin}\``,
     "",

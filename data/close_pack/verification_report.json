@@ -39,8 +39,8 @@
   "rupee_total_paise": 168885500,
   "rupee_coverage_pct": 79.44,
   "unresolved_exposure_paise": 26392419,
-  "throughput_records_per_sec": 56645.9,
-  "elapsed_ms": 4.52,
+  "throughput_records_per_sec": 140274.0,
+  "elapsed_ms": 1.82,
   "ground_truth_benchmark": {
     "evaluated_records": 123,
     "true_positive_clean_matches": 99,

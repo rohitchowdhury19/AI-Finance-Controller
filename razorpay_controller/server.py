@@ -326,7 +326,7 @@ def make_handler(state: ControllerState):
 def serve(host: str = "127.0.0.1", port: int = 8765) -> None:
     state = ControllerState()
     server = ThreadingHTTPServer((host, port), make_handler(state))
-    print(f"Razorpay AI Finance Controller running at http://{host}:{port}")
+    print(f"PayClose AI running at http://{host}:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

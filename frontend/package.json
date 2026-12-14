@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "React.js + Vite Web Workbench for Razorpay AI Finance Controller",
+  "description": "React.js + Vite Web Workbench for PayClose AI (Razorpay AI Finance Controller)",
   "scripts": {
     "dev": "vite",
     "start": "vite",

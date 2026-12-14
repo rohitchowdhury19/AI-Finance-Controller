@@ -1,6 +1,6 @@
-# Razorpay AI Finance Controller — Run the Books and the Cash Position
+# PayClose AI — Run the Books and the Cash Position
 
-An autonomous, verification-first **AI Finance Controller** built for **Razorpay** finance-ops workflows. It closes a full 4-source finance-ops loop across a **120+ record synthetic batch** (scalable to 500+ records) — reconciling ERP orders, Razorpay Settlement Recon rows, HDFC Bank statements, and GSTR-2B tax invoices while projecting a 14-day RBI working-day cash forecast.
+An autonomous, verification-first **AI Finance Controller** (`PayClose AI`) built for **Razorpay** finance-ops workflows. It closes a full 4-source finance-ops loop across a **120+ record synthetic batch** (scalable to 500+ records) — reconciling ERP orders, Razorpay Settlement Recon rows, HDFC Bank statements, and GSTR-2B tax invoices while projecting a 14-day RBI working-day cash forecast.
 
 ## Why Verification-First
 Instead of cherry-picking matches or guessing on ambiguous records, the controller:
