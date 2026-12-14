@@ -18,8 +18,11 @@ function CashSvgChart({ days }) {
     d.closing_base_paise,
     d.closing_optimistic_paise,
   ]);
-  const minV = Math.min(...vals) * 0.94;
-  const maxV = Math.max(...vals) * 1.04;
+  const rawMin = Math.min(...vals);
+  const rawMax = Math.max(...vals);
+  const span = Math.max(rawMax - rawMin, 100);
+  const minV = rawMin - span * 0.08;
+  const maxV = rawMax + span * 0.08;
   const rangeV = Math.max(maxV - minV, 1);
 
   const xAt = (i) => padL + (i / Math.max(days.length - 1, 1)) * plotW;

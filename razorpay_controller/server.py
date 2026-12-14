@@ -51,38 +51,55 @@ class ControllerState:
         with self.lock:
             self.run_seq += 1
             rc_raw = payload.get("rate_card_json")
-            rc_dict = json.loads(rc_raw) if isinstance(rc_raw, str) and rc_raw.strip() else dict(DEFAULT_RATE_CARD)
-            rate_card = RateCard(**rc_dict)
+            has_custom_rc = isinstance(rc_raw, str) and bool(rc_raw.strip())
+            rc_dict = json.loads(rc_raw) if has_custom_rc else dict(DEFAULT_RATE_CARD)
 
             def parse_csv_str(text: str) -> list[dict[str, str]]:
                 if not text or not text.strip():
                     return []
                 return list(csv.DictReader(io.StringIO(text.strip())))
 
+            erp_raw = [r for r in parse_csv_str(payload.get("erp_orders_csv", "")) if r.get("erp_ref", "").strip()]
+            recon_raw = [r for r in parse_csv_str(payload.get("razorpay_recon_csv", "")) if r.get("entity_id", "").strip()]
+            bank_raw = [r for r in parse_csv_str(payload.get("bank_statement_csv", "")) if r.get("bank_txn_id", "").strip()]
+            gst_raw = [r for r in parse_csv_str(payload.get("gst_invoices_csv", "")) if r.get("tax_invoice_id", "").strip()]
+
+            dates = [
+                d[:10]
+                for d in (
+                    [r.get("captured_date") or r.get("captured_at", "")[:10] for r in erp_raw]
+                    + [r.get("settled_at") or r.get("captured_at", "")[:10] for r in recon_raw]
+                    + [r.get("value_date", "") for r in bank_raw]
+                    + [r.get("invoice_date", "") for r in gst_raw]
+                )
+                if len(d) >= 10
+            ]
+            inferred_as_of = max(dates) if dates else rc_dict["as_of_date"]
+
             erp_orders = [
                 ERPOrderRecord(
                     erp_ref=r["erp_ref"],
                     order_id=r.get("order_id", ""),
                     customer_id=r.get("customer_id", ""),
-                    txn_type=r["txn_type"],
-                    expected_amount_paise=int(r["expected_amount_paise"]),
-                    method=r["method"],
-                    captured_date=r["captured_date"],
-                    captured_at=r.get("captured_at") or f"{r['captured_date']}T12:00:00+05:30",
+                    txn_type=r.get("txn_type") or "sale",
+                    expected_amount_paise=int(r.get("expected_amount_paise") or 0),
+                    method=r.get("method") or "upi",
+                    captured_date=r.get("captured_date") or (r.get("captured_at", "")[:10] or inferred_as_of),
+                    captured_at=r.get("captured_at") or f"{r.get('captured_date') or inferred_as_of}T12:00:00+05:30",
                     erp_status=r.get("erp_status", "captured"),
                     notes=r.get("notes", ""),
                 )
-                for r in parse_csv_str(payload.get("erp_orders_csv", ""))
+                for r in erp_raw
             ]
             recon_rows = [
                 RazorpayReconRow(
                     entity_id=r["entity_id"],
-                    txn_type=r["txn_type"],
+                    txn_type=r.get("txn_type") or "payment",
                     order_id=r.get("order_id", ""),
-                    method=r["method"],
+                    method=r.get("method") or "upi",
                     card_network=r.get("card_network", ""),
                     is_international=r.get("is_international", "false").lower() == "true",
-                    amount_paise=int(r["amount_paise"]),
+                    amount_paise=int(r.get("amount_paise") or 0),
                     fee_paise=int(r.get("fee_paise") or 0),
                     tax_paise=int(r.get("tax_paise") or 0),
                     tds_paise=int(r.get("tds_paise") or 0),
@@ -90,40 +107,64 @@ class ControllerState:
                     debit_paise=int(r.get("debit_paise") or 0),
                     settlement_id=r.get("settlement_id", ""),
                     settlement_utr=r.get("settlement_utr", ""),
-                    captured_at=r["captured_at"],
+                    captured_at=r.get("captured_at") or f"{inferred_as_of}T12:00:00+05:30",
                     settled_at=r.get("settled_at", ""),
                     instant_refund=r.get("instant_refund", "false").lower() == "true",
                     notes=r.get("notes", ""),
                 )
-                for r in parse_csv_str(payload.get("razorpay_recon_csv", ""))
+                for r in recon_raw
             ]
             bank_rows = [
                 BankStatementRow(
                     bank_txn_id=r["bank_txn_id"],
-                    value_date=r["value_date"],
+                    value_date=r.get("value_date") or inferred_as_of,
                     narration=r.get("narration", ""),
                     utr=r.get("utr", ""),
                     credit_paise=int(r.get("credit_paise") or 0),
                     debit_paise=int(r.get("debit_paise") or 0),
                     closing_balance_paise=int(r.get("closing_balance_paise") or 0),
                 )
-                for r in parse_csv_str(payload.get("bank_statement_csv", ""))
+                for r in bank_raw
             ]
             gst_rows = [
                 GSTTaxLineRow(
                     tax_invoice_id=r["tax_invoice_id"],
-                    settlement_id=r["settlement_id"],
-                    invoice_date=r["invoice_date"],
+                    settlement_id=r.get("settlement_id", ""),
+                    invoice_date=r.get("invoice_date") or inferred_as_of,
                     sac_code=r.get("sac_code", "998599"),
-                    taxable_fee_paise=int(r["taxable_fee_paise"]),
+                    taxable_fee_paise=int(r.get("taxable_fee_paise") or 0),
                     cgst_paise=int(r.get("cgst_paise") or 0),
                     sgst_paise=int(r.get("sgst_paise") or 0),
                     igst_paise=int(r.get("igst_paise") or 0),
-                    total_gst_paise=int(r["total_gst_paise"]),
+                    total_gst_paise=int(r.get("total_gst_paise") or 0),
                     gstr2b_status=r.get("gstr2b_status", "AVAILABLE"),
                 )
-                for r in parse_csv_str(payload.get("gst_invoices_csv", ""))
+                for r in gst_raw
             ]
+
+            if not has_custom_rc:
+                inferred_opening = (
+                    bank_rows[0].closing_balance_paise - bank_rows[0].credit_paise + bank_rows[0].debit_paise
+                    if bank_rows and bank_rows[0].closing_balance_paise > 0
+                    else 0
+                )
+                pay_rows = [r for r in recon_rows if r.txn_type == "payment"]
+                rfnd_rows = [r for r in recon_rows if r.txn_type == "refund"]
+                tot_pay = sum(r.amount_paise for r in pay_rows)
+                tot_rfnd = sum(r.amount_paise for r in rfnd_rows)
+                cap_days = max(1, len({r.captured_date for r in pay_rows}))
+                rc_dict.update(
+                    {
+                        "merchant_id": "CUSTOM-BATCH",
+                        "merchant_name": "Custom Uploaded Batch",
+                        "as_of_date": inferred_as_of,
+                        "opening_bank_balance_paise": inferred_opening,
+                        "expected_daily_gross_paise": round(tot_pay / cap_days) if tot_pay > 0 else 0,
+                        "expected_refund_rate_bps": min(5000, round((tot_rfnd / tot_pay) * 10000)) if tot_pay > 0 else 0,
+                        "scheduled_outflows": [],
+                    }
+                )
+            rate_card = RateCard(**rc_dict)
             batch = SyntheticBatch(
                 rate_card=rate_card,
                 erp_orders=erp_orders,

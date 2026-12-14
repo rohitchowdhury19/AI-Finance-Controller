@@ -42,19 +42,27 @@ export default function App() {
     toastTimerRef.current = setTimeout(() => setToast(""), 3200);
   }
 
-  function handleRunBatch() {
-    const numericSeed = Number(seed) || 42;
-    const numericSize = Number(batchSize) || 120;
+  function runBatchWithSeed(targetSeed, targetSize) {
     const nextSeq = runSeq + 1;
-    const batch = generateRazorpayBatch(numericSeed, numericSize);
+    const batch = generateRazorpayBatch(targetSeed, targetSize);
     const next = runFinanceController(batch, `RUN-${String(nextSeq).padStart(3, "0")}`);
     setRunSeq(nextSeq);
     setRunState(next);
     setQaHistory([]);
     setSettlementSearch("");
     showToast(
-      `Closed ${next.verification.total_recon_records} Razorpay records at ${next.verification.throughput_records_per_sec} rec/sec`
+      `Closed ${next.verification.total_recon_records} Razorpay records (seed ${targetSeed}) at ${next.verification.throughput_records_per_sec} rec/sec`
     );
+  }
+
+  function handleRunBatch() {
+    runBatchWithSeed(Number(seed) || 42, Number(batchSize) || 120);
+  }
+
+  function handleRunFreshBatch() {
+    const nextSeed = ((Number(seed) || 42) % 9999) + 1;
+    setSeed(nextSeed);
+    runBatchWithSeed(nextSeed, Number(batchSize) || 120);
   }
 
   function handleCustomBatch(csvBundle) {
@@ -218,7 +226,7 @@ export default function App() {
       <div className="workspace-stage">
         <HomeDashboard
           runState={runState}
-          onRunBatch={handleRunBatch}
+          onRunBatch={handleRunFreshBatch}
           onOpenUpload={() => setUploadOpen(true)}
           onOpenDrawer={handleOpenDrawer}
           onSearchTransactions={handleSearchTransactions}

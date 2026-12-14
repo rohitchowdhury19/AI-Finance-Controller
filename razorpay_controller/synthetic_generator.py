@@ -944,6 +944,13 @@ def generate_razorpay_batch(
     rng.shuffle(recon_rows)
     rng.shuffle(erp_orders)
 
+    # Derive daily gross baseline from actual generated payments
+    pay_rows_all = [r for r in recon_rows if r.txn_type == "payment"]
+    distinct_cap_days = max(1, len({r.captured_date for r in pay_rows_all}))
+    total_pay_gross = sum(r.amount_paise for r in pay_rows_all)
+    if total_pay_gross > 0:
+        rate_card.expected_daily_gross_paise = round(total_pay_gross / distinct_cap_days)
+
     ground_truth = {
         "seed": seed,
         "target_recon_records": target_recon_records,

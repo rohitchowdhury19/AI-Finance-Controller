@@ -922,6 +922,14 @@ export function generateRazorpayBatch(seed = 42, targetReconRecords = 120, asOfS
   rng.shuffle(reconRows);
   rng.shuffle(erpOrders);
 
+  // Set forecast baseline from actual generated batch run-rate instead of static default
+  const payRowsAll = reconRows.filter((r) => r.txn_type === "payment");
+  const distinctCapDays = Math.max(1, new Set(payRowsAll.map((r) => r.captured_date)).size);
+  const totalPayGross = payRowsAll.reduce((s, r) => s + r.amount_paise, 0);
+  if (totalPayGross > 0) {
+    rateCard.expected_daily_gross_paise = Math.round(totalPayGross / distinctCapDays);
+  }
+
   return {
     rate_card: rateCard,
     erp_orders: erpOrders,
@@ -972,76 +980,107 @@ export function parseCsvString(text) {
 }
 
 export function buildCustomBatchFromCsv({ erpCsv, reconCsv, bankCsv, gstCsv }) {
-  const rateCard = { ...DEFAULT_RATE_CARD };
-  const fallbackDate = rateCard.as_of_date;
-  const erpOrders = parseCsvString(erpCsv)
-    .filter((r) => (r.erp_ref || "").trim())
-    .map((r) => {
-      const capDate = (r.captured_date || (r.captured_at || "").slice(0, 10) || fallbackDate).slice(0, 10);
-      return {
-        erp_ref: r.erp_ref,
-        order_id: r.order_id || "",
-        customer_id: r.customer_id || "",
-        txn_type: r.txn_type || "sale",
-        expected_amount_paise: Number(r.expected_amount_paise || 0),
-        method: r.method || "upi",
-        captured_date: capDate,
-        captured_at: r.captured_at || `${capDate}T12:00:00+05:30`,
-        erp_status: r.erp_status || "captured",
-        notes: r.notes || "",
-      };
-    });
-  const reconRows = parseCsvString(reconCsv)
-    .filter((r) => (r.entity_id || "").trim())
-    .map((r) => {
-      const capAt = r.captured_at || `${fallbackDate}T12:00:00+05:30`;
-      return {
-        entity_id: r.entity_id,
-        txn_type: r.txn_type || "payment",
-        order_id: r.order_id || "",
-        method: r.method || "upi",
-        card_network: r.card_network || "",
-        is_international: (r.is_international || "false").toLowerCase() === "true",
-        amount_paise: Number(r.amount_paise || 0),
-        fee_paise: Number(r.fee_paise || 0),
-        tax_paise: Number(r.tax_paise || 0),
-        tds_paise: Number(r.tds_paise || 0),
-        credit_paise: Number(r.credit_paise || 0),
-        debit_paise: Number(r.debit_paise || 0),
-        settlement_id: r.settlement_id || "",
-        settlement_utr: r.settlement_utr || "",
-        captured_at: capAt,
-        captured_date: capAt.slice(0, 10),
-        settled_at: r.settled_at || "",
-        instant_refund: (r.instant_refund || "false").toLowerCase() === "true",
-        notes: r.notes || "",
-      };
-    });
-  const bankRows = parseCsvString(bankCsv)
-    .filter((r) => (r.bank_txn_id || "").trim())
-    .map((r) => ({
-      bank_txn_id: r.bank_txn_id,
-      value_date: r.value_date || fallbackDate,
-      narration: r.narration || "",
-      utr: r.utr || "",
+  const erpParsed = parseCsvString(erpCsv).filter((r) => (r.erp_ref || "").trim());
+  const reconParsed = parseCsvString(reconCsv).filter((r) => (r.entity_id || "").trim());
+  const bankParsed = parseCsvString(bankCsv).filter((r) => (r.bank_txn_id || "").trim());
+  const gstParsed = parseCsvString(gstCsv).filter((r) => (r.tax_invoice_id || "").trim());
+
+  const allDates = [
+    ...erpParsed.map((r) => (r.captured_date || (r.captured_at || "").slice(0, 10)).slice(0, 10)),
+    ...reconParsed.map((r) => (r.settled_at || (r.captured_at || "").slice(0, 10)).slice(0, 10)),
+    ...bankParsed.map((r) => (r.value_date || "").slice(0, 10)),
+    ...gstParsed.map((r) => (r.invoice_date || "").slice(0, 10)),
+  ].filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d));
+  const inferredAsOf = allDates.length ? allDates.sort()[allDates.length - 1] : DEFAULT_RATE_CARD.as_of_date;
+
+  const erpOrders = erpParsed.map((r) => {
+    const capDate = (r.captured_date || (r.captured_at || "").slice(0, 10) || inferredAsOf).slice(0, 10);
+    return {
+      erp_ref: r.erp_ref,
+      order_id: r.order_id || "",
+      customer_id: r.customer_id || "",
+      txn_type: r.txn_type || "sale",
+      expected_amount_paise: Number(r.expected_amount_paise || 0),
+      method: r.method || "upi",
+      captured_date: capDate,
+      captured_at: r.captured_at || `${capDate}T12:00:00+05:30`,
+      erp_status: r.erp_status || "captured",
+      notes: r.notes || "",
+    };
+  });
+  const reconRows = reconParsed.map((r) => {
+    const capAt = r.captured_at || `${inferredAsOf}T12:00:00+05:30`;
+    return {
+      entity_id: r.entity_id,
+      txn_type: r.txn_type || "payment",
+      order_id: r.order_id || "",
+      method: r.method || "upi",
+      card_network: r.card_network || "",
+      is_international: (r.is_international || "false").toLowerCase() === "true",
+      amount_paise: Number(r.amount_paise || 0),
+      fee_paise: Number(r.fee_paise || 0),
+      tax_paise: Number(r.tax_paise || 0),
+      tds_paise: Number(r.tds_paise || 0),
       credit_paise: Number(r.credit_paise || 0),
       debit_paise: Number(r.debit_paise || 0),
-      closing_balance_paise: Number(r.closing_balance_paise || 0),
-    }));
-  const gstRows = parseCsvString(gstCsv)
-    .filter((r) => (r.tax_invoice_id || "").trim())
-    .map((r) => ({
-      tax_invoice_id: r.tax_invoice_id,
       settlement_id: r.settlement_id || "",
-      invoice_date: r.invoice_date || fallbackDate,
-      sac_code: r.sac_code || "998599",
-      taxable_fee_paise: Number(r.taxable_fee_paise || 0),
-      cgst_paise: Number(r.cgst_paise || 0),
-      sgst_paise: Number(r.sgst_paise || 0),
-      igst_paise: Number(r.igst_paise || 0),
-      total_gst_paise: Number(r.total_gst_paise || 0),
-      gstr2b_status: r.gstr2b_status || "AVAILABLE",
-    }));
+      settlement_utr: r.settlement_utr || "",
+      captured_at: capAt,
+      captured_date: capAt.slice(0, 10),
+      settled_at: r.settled_at || "",
+      instant_refund: (r.instant_refund || "false").toLowerCase() === "true",
+      notes: r.notes || "",
+    };
+  });
+  const bankRows = bankParsed.map((r) => ({
+    bank_txn_id: r.bank_txn_id,
+    value_date: r.value_date || inferredAsOf,
+    narration: r.narration || "",
+    utr: r.utr || "",
+    credit_paise: Number(r.credit_paise || 0),
+    debit_paise: Number(r.debit_paise || 0),
+    closing_balance_paise: Number(r.closing_balance_paise || 0),
+  }));
+  const gstRows = gstParsed.map((r) => ({
+    tax_invoice_id: r.tax_invoice_id,
+    settlement_id: r.settlement_id || "",
+    invoice_date: r.invoice_date || inferredAsOf,
+    sac_code: r.sac_code || "998599",
+    taxable_fee_paise: Number(r.taxable_fee_paise || 0),
+    cgst_paise: Number(r.cgst_paise || 0),
+    sgst_paise: Number(r.sgst_paise || 0),
+    igst_paise: Number(r.igst_paise || 0),
+    total_gst_paise: Number(r.total_gst_paise || 0),
+    gstr2b_status: r.gstr2b_status || "AVAILABLE",
+  }));
+
+  let inferredOpeningBalance = 0;
+  if (bankRows.length && bankRows[0].closing_balance_paise > 0) {
+    inferredOpeningBalance =
+      bankRows[0].closing_balance_paise - bankRows[0].credit_paise + bankRows[0].debit_paise;
+  }
+
+  const payRows = reconRows.filter((r) => r.txn_type === "payment");
+  const rfndRows = reconRows.filter((r) => r.txn_type === "refund");
+  const totalPayGross = payRows.reduce((s, r) => s + r.amount_paise, 0);
+  const totalRfndGross = rfndRows.reduce((s, r) => s + r.amount_paise, 0);
+  const distinctDays = Math.max(1, new Set(payRows.map((r) => r.captured_date)).size);
+  const inferredDailyGross = totalPayGross > 0 ? Math.round(totalPayGross / distinctDays) : 0;
+  const inferredRefundBps =
+    totalPayGross > 0 ? Math.min(5000, Math.round((totalRfndGross / totalPayGross) * 10000)) : 0;
+
+  const rateCard = {
+    ...DEFAULT_RATE_CARD,
+    merchant_id: "CUSTOM-BATCH",
+    merchant_name: "Custom Uploaded Batch",
+    as_of_date: inferredAsOf,
+    opening_bank_balance_paise: inferredOpeningBalance,
+    expected_daily_gross_paise: inferredDailyGross,
+    expected_refund_rate_bps: inferredRefundBps,
+    scheduled_outflows: [],
+    mdr_bps: { ...DEFAULT_RATE_CARD.mdr_bps },
+    rbi_holidays: [...DEFAULT_RATE_CARD.rbi_holidays],
+  };
 
   return {
     rate_card: rateCard,

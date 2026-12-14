@@ -6,12 +6,13 @@ function CashflowBars({ days }) {
 
   if (!days || !days.length) return null;
 
-  const maxIn = Math.max(
-    ...days.map((d) => d.confirmed_t2_settlements_paise + d.projected_new_settlements_paise),
-    1
-  );
-  const maxOut = Math.max(
-    ...days.map((d) => d.projected_refund_drag_paise + d.scheduled_outflows_paise),
+  const maxVal = Math.max(
+    ...days.map((d) =>
+      Math.max(
+        d.confirmed_t2_settlements_paise + d.projected_new_settlements_paise,
+        d.projected_refund_drag_paise + d.scheduled_outflows_paise
+      )
+    ),
     1
   );
 
@@ -21,8 +22,8 @@ function CashflowBars({ days }) {
         {days.map((d, idx) => {
           const inflow = d.confirmed_t2_settlements_paise + d.projected_new_settlements_paise;
           const outflow = d.projected_refund_drag_paise + d.scheduled_outflows_paise;
-          const inPct = inflow > 0 ? Math.max(10, Math.round((inflow / maxIn) * 100)) : 4;
-          const outPct = outflow > 0 ? Math.max(10, Math.round((outflow / maxOut) * 100)) : 4;
+          const inPx = inflow > 0 ? Math.max(5, Math.round((inflow / maxVal) * 76)) : 0;
+          const outPx = outflow > 0 ? Math.max(5, Math.round((outflow / maxVal) * 76)) : 0;
           const isHovered = hoveredIdx === idx;
 
           return (
@@ -57,17 +58,21 @@ function CashflowBars({ days }) {
               )}
 
               <div className="bar-upper">
-                <div
-                  className="bar-pill inflow"
-                  style={{ height: `${inPct}%`, opacity: d.is_working_day ? 1 : 0.3 }}
-                />
+                {inPx > 0 && (
+                  <div
+                    className="bar-pill inflow"
+                    style={{ height: `${inPx}px`, opacity: d.is_working_day ? 1 : 0.35 }}
+                  />
+                )}
               </div>
               <div className="bar-zero-line" />
               <div className="bar-lower">
-                <div
-                  className="bar-pill outflow"
-                  style={{ height: `${outPct}%`, opacity: d.is_working_day ? 1 : 0.45 }}
-                />
+                {outPx > 0 && (
+                  <div
+                    className="bar-pill outflow"
+                    style={{ height: `${outPx}px`, opacity: d.is_working_day ? 1 : 0.5 }}
+                  />
+                )}
               </div>
               <div className="bar-label">{d.date.slice(8)}</div>
             </div>
@@ -199,10 +204,15 @@ export default function HomeDashboard({
     setQaInput("");
   }
 
+  const sampleForecastDate =
+    cs.forecast_14d[Math.min(5, Math.max(0, cs.forecast_14d.length - 1))]?.date ||
+    cs.min_projected_cash_date ||
+    cs.as_of_date;
+
   const quickPrompts = [
     "Summarize match rate",
     "MDR & ITC at risk",
-    "Cash on 2026-12-15",
+    `Cash on ${sampleForecastDate}`,
   ];
 
   return (

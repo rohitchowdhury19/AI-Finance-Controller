@@ -13,6 +13,11 @@ export default function QaPanel({ runState, externalHistory, onAsk }) {
     [runState.settlements]
   );
 
+  const forecastDate =
+    runState.cash_summary.forecast_14d[
+      Math.min(5, Math.max(0, runState.cash_summary.forecast_14d.length - 1))
+    ]?.date || runState.cash_summary.as_of_date;
+
   const prompts = useMemo(
     () => [
       "Summarize match rate, precision, and open exceptions",
@@ -21,9 +26,9 @@ export default function QaPanel({ runState, externalHistory, onAsk }) {
         : "Show settlement batches with bank discrepancies",
       "Which UPI payments are flagged ambiguous and why?",
       "Break down MDR overcharges and GST ITC at risk",
-      "What is our projected cash position on 2026-12-15 and RBI holidays?",
+      `What is our projected cash position on ${forecastDate} and RBI holidays?`,
     ],
-    [missingBatch]
+    [missingBatch, forecastDate]
   );
 
   useEffect(() => {
@@ -109,7 +114,7 @@ export default function QaPanel({ runState, externalHistory, onAsk }) {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about a settlement ID, UTR, MDR overcharge, ambiguous UPI, or cash on 2026-12-15..."
+          placeholder={`Ask about a settlement ID, UTR, MDR overcharge, ambiguous UPI, or cash on ${forecastDate}...`}
           required
         />
         <button type="submit" className="btn btn-primary">

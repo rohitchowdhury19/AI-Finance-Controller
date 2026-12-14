@@ -21,7 +21,7 @@
     "2026-12-16",
     "2026-12-25"
   ],
-  "expected_daily_gross_paise": 42000000,
+  "expected_daily_gross_paise": 14825127,
   "expected_refund_rate_bps": 350,
   "scheduled_outflows": [
     {

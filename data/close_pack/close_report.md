@@ -13,7 +13,7 @@
 | Honest Exceptions Escalated | 20 items (20 open) |
 | Unresolved Rupee Exposure | **₹2,63,924.19** |
 | Rupee Coverage (Verified) | 79.44% (₹13,41,659.00 / ₹16,88,855.00) |
-| Throughput & Latency | **56129.3 records/sec** (4.56 ms) |
+| Throughput & Latency | **56645.9 records/sec** (4.52 ms) |
 
 ### Conservation Invariants
 - **[PASS]** Bank Cash Conservation (Opening + Credits - Debits = Closing) — Drift: 0 paise across 10 bank lines
@@ -33,7 +33,7 @@
 - **Confirmed T+2 In-Transit Pipeline:** ₹1,16,719.83
 - **Cash at Risk (Missing Bank / Short Credit / Overdue):** ₹1,29,908.40
 - **Projected Minimum Cash (14d Base):** ₹38,05,410.07 on 2026-12-11
-- **Projected Day-14 Closing Cash (Base):** ₹80,21,354.07
+- **Projected Day-14 Closing Cash (Base):** ₹49,27,983.99
 
 ## 3. Tax-Line, MDR Rate-Card & GST ITC Audit
 
