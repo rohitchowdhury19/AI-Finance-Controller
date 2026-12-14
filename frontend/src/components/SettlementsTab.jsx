@@ -3,8 +3,10 @@ import { matchesToCsv } from "../engine/controller.js";
 import { formatINR } from "../engine/models.js";
 import { downloadTextFile } from "./OverviewTab.jsx";
 
-export default function SettlementsTab({ runState }) {
-  const [query, setQuery] = useState("");
+export default function SettlementsTab({ runState, externalQuery, onQueryChange }) {
+  const [localQuery, setLocalQuery] = useState("");
+  const query = externalQuery !== undefined ? externalQuery : localQuery;
+  const setQuery = onQueryChange || setLocalQuery;
   const { settlements, matches } = runState;
 
   const filteredMatches = useMemo(() => {

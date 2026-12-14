@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { extractSingleTableCsvFromPdf, parseFinanceBatchPdf } from "../engine/pdfParser.js";
 
 export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
@@ -9,6 +9,15 @@ export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
   const [pdfStatus, setPdfStatus] = useState("");
   const [pdfError, setPdfError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function handleKeyDown(e) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -94,16 +103,16 @@ export default function UploadCsvModal({ open, onClose, onSubmitCustom }) {
 
         <div
           style={{
-            background: "#eaf3ff",
-            border: "1px solid #bfdbfe",
-            borderRadius: 8,
+            background: "var(--rzp-blue-soft)",
+            border: "1px solid var(--border)",
+            borderRadius: 10,
             padding: "10px 12px",
             marginBottom: 12,
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
             <div>
-              <strong style={{ color: "#072654" }}>Quick Upload: Unified Batch PDF (.pdf)</strong>
+              <strong style={{ color: "var(--rzp-navy)" }}>Quick Upload: Unified Batch PDF (.pdf)</strong>
               <div className="muted">Auto-extracts ERP Orders, Razorpay Recon, Bank Statement & GST Invoices</div>
             </div>
             <input

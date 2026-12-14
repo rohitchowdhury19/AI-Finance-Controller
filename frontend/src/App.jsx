@@ -1,14 +1,20 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
+import BatchPanel from "./components/BatchPanel.jsx";
 import CashForecastTab from "./components/CashForecastTab.jsx";
+import DrawerShell from "./components/DrawerShell.jsx";
 import ExceptionsTab from "./components/ExceptionsTab.jsx";
+import ExportsPanel from "./components/ExportsPanel.jsx";
+import HomeDashboard from "./components/HomeDashboard.jsx";
+import KpisPanel from "./components/KpisPanel.jsx";
 import OverviewTab from "./components/OverviewTab.jsx";
-import QaAndExportsTab from "./components/QaAndExportsTab.jsx";
+import QaPanel from "./components/QaPanel.jsx";
 import SettlementsTab from "./components/SettlementsTab.jsx";
+import Sidebar from "./components/Sidebar.jsx";
 import TaxAuditTab from "./components/TaxAuditTab.jsx";
 import UploadCsvModal from "./components/UploadCsvModal.jsx";
 import { resolveExceptionInState, runFinanceController } from "./engine/controller.js";
 import { buildCustomBatchFromCsv, generateRazorpayBatch } from "./engine/generator.js";
-import { formatINR } from "./engine/models.js";
+import { answerFinanceQuestion } from "./engine/qaAgent.js";
 
 function createInitialState() {
   const batch = generateRazorpayBatch(42, 120);
@@ -20,13 +26,20 @@ export default function App() {
   const [batchSize, setBatchSize] = useState(120);
   const [seed, setSeed] = useState(42);
   const [runState, setRunState] = useState(createInitialState);
-  const [activeTab, setActiveTab] = useState("overview");
+  const [activeDrawer, setActiveDrawer] = useState(null);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [settlementSearch, setSettlementSearch] = useState("");
+  const [qaHistory, setQaHistory] = useState([]);
   const [toast, setToast] = useState("");
+  const toastTimerRef = useRef(null);
 
   function showToast(msg) {
+    if (toastTimerRef.current) {
+      clearTimeout(toastTimerRef.current);
+    }
     setToast(msg);
-    setTimeout(() => setToast(""), 3200);
+    toastTimerRef.current = setTimeout(() => setToast(""), 3200);
   }
 
   function handleRunBatch() {
@@ -59,190 +72,151 @@ export default function App() {
     return event;
   }
 
-  const { rate_card: rc, verification: v, cash_summary: cs, tax_audit: ta, batch_stats: stats } =
-    runState;
-  const gt = v.ground_truth_benchmark || {};
-  const totalTaxLeak = ta.total_mdr_overcharge_paise + ta.total_itc_at_risk_paise;
+  function handleAskQa(questionText) {
+    const q = questionText.trim();
+    if (!q) return;
+    const result = answerFinanceQuestion(runState, q);
+    setQaHistory((prev) => [...prev, { role: "user", text: q }, { role: "agent", result }]);
+  }
+
+  function handleSearchTransactions(query) {
+    setSettlementSearch(query);
+    setActiveDrawer("settlements");
+  }
+
+  const { rate_card: rc, verification: v, batch_stats: stats } = runState;
+  const metaSubtitle = `${rc.merchant_name} (${rc.merchant_id}) • As of ${rc.as_of_date} • ${stats.total_records} source records`;
+
+  const drawers = [
+    {
+      id: "batch",
+      title: "Batch Runner & Data Upload",
+      subtitle: metaSubtitle,
+      size: "sm",
+      render: () => (
+        <BatchPanel
+          runState={runState}
+          batchSize={batchSize}
+          onBatchSizeChange={setBatchSize}
+          seed={seed}
+          onSeedChange={setSeed}
+          onRunBatch={handleRunBatch}
+          onOpenUpload={() => setUploadOpen(true)}
+        />
+      ),
+    },
+    {
+      id: "kpis",
+      title: "Close KPIs & Headline Position",
+      subtitle: metaSubtitle,
+      size: "md",
+      headerExtra: (
+        <span className={`status-pill ${v.all_conservation_passed ? "pass" : "fail"}`}>
+          {v.all_conservation_passed ? "CONSERVATION PASS" : "CHECK FAIL"}
+        </span>
+      ),
+      render: () => <KpisPanel runState={runState} />,
+    },
+    {
+      id: "overview",
+      title: "Overview, Verification & Journal Entries",
+      subtitle: metaSubtitle,
+      size: "lg",
+      headerExtra: <span className="mono-tag">{runState.run_id}</span>,
+      render: () => <OverviewTab runState={runState} />,
+    },
+    {
+      id: "exceptions",
+      title: "Honest Exceptions Register",
+      subtitle: metaSubtitle,
+      size: "lg",
+      headerExtra: <span className="badge">{v.open_exceptions_count} OPEN</span>,
+      render: () => <ExceptionsTab runState={runState} onResolve={handleResolveException} />,
+    },
+    {
+      id: "settlements",
+      title: "Transactions, Settlements & 3-Way Ledger",
+      subtitle: metaSubtitle,
+      size: "xl",
+      render: () => (
+        <SettlementsTab
+          runState={runState}
+          externalQuery={settlementSearch}
+          onQueryChange={setSettlementSearch}
+        />
+      ),
+    },
+    {
+      id: "tax",
+      title: "Tax-Line, MDR & GSTR-2B Audit",
+      subtitle: metaSubtitle,
+      size: "lg",
+      render: () => <TaxAuditTab runState={runState} />,
+    },
+    {
+      id: "cash",
+      title: "Cash Position & 14-Day RBI Forecast",
+      subtitle: metaSubtitle,
+      size: "lg",
+      render: () => <CashForecastTab runState={runState} />,
+    },
+    {
+      id: "qa",
+      title: "AI Finance Controller Q&A",
+      subtitle: metaSubtitle,
+      size: "md",
+      render: () => (
+        <QaPanel runState={runState} externalHistory={qaHistory} onAsk={handleAskQa} />
+      ),
+    },
+    {
+      id: "exports",
+      title: "Close Pack Exports & Report",
+      subtitle: metaSubtitle,
+      size: "md",
+      render: () => <ExportsPanel runState={runState} />,
+    },
+  ];
 
   return (
-    <>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <div className="rzp-mark" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-                <path d="M14.5 2L5 14h6.5L9.5 22 19 10h-6.5L14.5 2z" fill="#3395FF" />
-              </svg>
-            </div>
-            <div>
-              <div className="brand-title">Razorpay AI Finance Controller</div>
-              <div className="brand-sub">
-                {rc.merchant_name} ({rc.merchant_id}) • As of {rc.as_of_date} • {stats.total_records}{" "}
-                source records
-              </div>
-            </div>
-          </div>
+    <div className="fynix-shell">
+      <Sidebar
+        runState={runState}
+        activeDrawer={activeDrawer}
+        onSelectHome={() => setActiveDrawer(null)}
+        onSelectDrawer={(id) => setActiveDrawer((curr) => (curr === id ? null : id))}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-          <div className="topbar-controls">
-            <span className={`status-pill ${v.all_conservation_passed ? "pass" : "fail"}`}>
-              {v.all_conservation_passed ? "CONSERVATION: 0 DRIFT PASS" : "CONSERVATION: CHECK FAIL"}
-            </span>
-            <span className="status-pill info">
-              {gt.auto_match_precision_pct !== undefined
-                ? `PRECISION: ${gt.auto_match_precision_pct}% (${gt.false_positive_unsafe_matches} UNSAFE)`
-                : `CUSTOM BATCH (${v.unsafe_auto_guesses ?? 0} UNSAFE • NO ORACLE)`}
-            </span>
+      <div className="workspace-stage">
+        <HomeDashboard
+          runState={runState}
+          onRunBatch={handleRunBatch}
+          onOpenUpload={() => setUploadOpen(true)}
+          onOpenDrawer={(id) => setActiveDrawer(id)}
+          onSearchTransactions={handleSearchTransactions}
+          qaHistory={qaHistory}
+          onAskQa={handleAskQa}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+        />
 
-            <div className="batch-controls">
-              <select
-                aria-label="Batch Size"
-                value={batchSize}
-                onChange={(e) => setBatchSize(Number(e.target.value))}
-              >
-                <option value={120}>120 Recon Rows (Standard)</option>
-                <option value={250}>250 Recon Rows (High Vol)</option>
-                <option value={500}>500 Recon Rows (Stress)</option>
-              </select>
-              <input
-                type="number"
-                value={seed}
-                min={1}
-                max={9999}
-                title="Deterministic Seed"
-                onChange={(e) => setSeed(e.target.value)}
-              />
-              <button type="button" className="btn btn-primary" onClick={handleRunBatch}>
-                Run Close Loop
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setUploadOpen(true)}
-              >
-                Upload CSV / PDF
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <main className="container">
-        <section className="kpi-grid">
-          <div className="kpi-card">
-            <div className="kpi-label">Match Rate (Closed + T+2)</div>
-            <div className="kpi-value">{v.match_rate_pct}%</div>
-            <div className="kpi-sub">
-              {v.cleanly_matched_count} settled + {v.in_transit_count} T+2 / {v.total_recon_records}{" "}
-              txns
-            </div>
-          </div>
-
-          <div className="kpi-card">
-            <div className="kpi-label">Auto-Match Precision (Oracle)</div>
-            <div className={`kpi-value ${gt.auto_match_precision_pct !== undefined ? "emerald" : "navy"}`}>
-              {gt.auto_match_precision_pct !== undefined
-                ? `${gt.auto_match_precision_pct}%`
-                : "No Oracle"}
-            </div>
-            <div className="kpi-sub">
-              {gt.exception_detection_recall_pct !== undefined
-                ? `Exc Recall: ${gt.exception_detection_recall_pct}% • ${gt.false_positive_unsafe_matches} unsafe`
-                : `${v.unsafe_auto_guesses ?? 0} unsafe guesses • ${v.ambiguous_refused_count ?? 0} ambiguous refused`}
-            </div>
-          </div>
-
-          <div className="kpi-card">
-            <div className="kpi-label">Honest Exceptions (Open)</div>
-            <div className="kpi-value crimson">
-              {v.open_exceptions_count} / {v.total_exceptions_raised}
-            </div>
-            <div className="kpi-sub">
-              Open Exposure: {formatINR(v.unresolved_exposure_paise)}
-            </div>
-          </div>
-
-          <div className="kpi-card">
-            <div className="kpi-label">Cleared Cash + T+2 Pipeline</div>
-            <div className="kpi-value navy">{formatINR(cs.actual_cleared_cash_paise)}</div>
-            <div className="kpi-sub">
-              + {formatINR(cs.confirmed_in_transit_t2_paise)} T+2 in transit
-            </div>
-          </div>
-
-          <div className="kpi-card">
-            <div className="kpi-label">MDR Overcharge & ITC at Risk</div>
-            <div className="kpi-value amber">{formatINR(totalTaxLeak)}</div>
-            <div className="kpi-sub">
-              MDR +{formatINR(ta.total_mdr_overcharge_paise)} • ITC risk{" "}
-              {formatINR(ta.total_itc_at_risk_paise)}
-            </div>
-          </div>
-
-          <div className="kpi-card">
-            <div className="kpi-label">Throughput & Latency</div>
-            <div className="kpi-value">
-              {Math.round(v.throughput_records_per_sec).toLocaleString()} rec/s
-            </div>
-            <div className="kpi-sub">
-              {v.elapsed_ms} ms ({stats.total_records} total rows)
-            </div>
-          </div>
-        </section>
-
-        <nav className="tabs" role="tablist">
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === "overview" ? "active" : ""}`}
-            onClick={() => setActiveTab("overview")}
+        {drawers.map((d) => (
+          <DrawerShell
+            key={d.id}
+            id={`drawer-${d.id}`}
+            open={activeDrawer === d.id}
+            onClose={() => setActiveDrawer(null)}
+            title={d.title}
+            subtitle={d.subtitle}
+            headerExtra={d.headerExtra}
+            size={d.size}
+            uploadOpen={uploadOpen}
           >
-            Overview & Verification
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === "exceptions" ? "active" : ""}`}
-            onClick={() => setActiveTab("exceptions")}
-          >
-            Honest Exceptions <span className="badge">{v.open_exceptions_count}</span>
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === "settlements" ? "active" : ""}`}
-            onClick={() => setActiveTab("settlements")}
-          >
-            Settlements & 3-Way Ledger
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === "tax" ? "active" : ""}`}
-            onClick={() => setActiveTab("tax")}
-          >
-            Tax-Line, MDR & GSTR-2B
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === "cash" ? "active" : ""}`}
-            onClick={() => setActiveTab("cash")}
-          >
-            Cash Position & 14d Forecast
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === "qa" ? "active" : ""}`}
-            onClick={() => setActiveTab("qa")}
-          >
-            Settlement Q&A & Exports
-          </button>
-        </nav>
-
-        {activeTab === "overview" && <OverviewTab runState={runState} />}
-        {activeTab === "exceptions" && (
-          <ExceptionsTab runState={runState} onResolve={handleResolveException} />
-        )}
-        {activeTab === "settlements" && <SettlementsTab runState={runState} />}
-        {activeTab === "tax" && <TaxAuditTab runState={runState} />}
-        {activeTab === "cash" && <CashForecastTab runState={runState} />}
-        {activeTab === "qa" && <QaAndExportsTab runState={runState} />}
-      </main>
+            {d.render()}
+          </DrawerShell>
+        ))}
+      </div>
 
       <UploadCsvModal
         open={uploadOpen}
@@ -251,6 +225,6 @@ export default function App() {
       />
 
       {toast && <div className="toast">{toast}</div>}
-    </>
+    </div>
   );
 }

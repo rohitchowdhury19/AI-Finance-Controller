@@ -10,33 +10,124 @@ import {
 } from "./models.js";
 
 function createRng(seed) {
-  let a = (Number(seed) || 42) >>> 0;
+  const N = 624;
+  const M = 397;
+  const MATRIX_A = 0x9908b0df;
+  const UPPER_MASK = 0x80000000;
+  const LOWER_MASK = 0x7fffffff;
+  const mt = new Uint32Array(N);
+  let mti = N + 1;
+
+  function initGenrand(s) {
+    mt[0] = s >>> 0;
+    for (mti = 1; mti < N; mti += 1) {
+      const prev = mt[mti - 1];
+      mt[mti] = (Math.imul(1812433253, prev ^ (prev >>> 30)) + mti) >>> 0;
+    }
+  }
+
+  function initByArray(key) {
+    initGenrand(19650218);
+    let i = 1;
+    let j = 0;
+    let k = Math.max(N, key.length);
+    for (; k > 0; k -= 1) {
+      const prev = mt[i - 1];
+      mt[i] = ((mt[i] ^ Math.imul(prev ^ (prev >>> 30), 1664525)) + key[j] + j) >>> 0;
+      i += 1;
+      j += 1;
+      if (i >= N) {
+        mt[0] = mt[N - 1];
+        i = 1;
+      }
+      if (j >= key.length) j = 0;
+    }
+    for (k = N - 1; k > 0; k -= 1) {
+      const prev = mt[i - 1];
+      mt[i] = ((mt[i] ^ Math.imul(prev ^ (prev >>> 30), 1566083941)) - i) >>> 0;
+      i += 1;
+      if (i >= N) {
+        mt[0] = mt[N - 1];
+        i = 1;
+      }
+    }
+    mt[0] = 0x80000000;
+  }
+
+  const parsed = Number(seed);
+  const s = Number.isFinite(parsed) && parsed > 0 ? Math.trunc(parsed) : 42;
+  const key = [];
+  let rem = s;
+  while (rem > 0) {
+    key.push(rem % 4294967296);
+    rem = Math.floor(rem / 4294967296);
+  }
+  initByArray(key.length ? key : [42]);
+
+  function genUint32() {
+    let y;
+    if (mti >= N) {
+      const mag01 = [0, MATRIX_A];
+      let kk = 0;
+      for (; kk < N - M; kk += 1) {
+        y = (mt[kk] & UPPER_MASK) | (mt[kk + 1] & LOWER_MASK);
+        mt[kk] = mt[kk + M] ^ (y >>> 1) ^ mag01[y & 1];
+      }
+      for (; kk < N - 1; kk += 1) {
+        y = (mt[kk] & UPPER_MASK) | (mt[kk + 1] & LOWER_MASK);
+        mt[kk] = mt[kk + (M - N)] ^ (y >>> 1) ^ mag01[y & 1];
+      }
+      y = (mt[N - 1] & UPPER_MASK) | (mt[0] & LOWER_MASK);
+      mt[N - 1] = mt[M - 1] ^ (y >>> 1) ^ mag01[y & 1];
+      mti = 0;
+    }
+    y = mt[mti];
+    mti += 1;
+    y ^= y >>> 11;
+    y ^= (y << 7) & 0x9d2c5680;
+    y ^= (y << 15) & 0xefc60000;
+    y ^= y >>> 18;
+    return y >>> 0;
+  }
+
+  function next() {
+    const a = genUint32() >>> 5;
+    const b = genUint32() >>> 6;
+    return (a * 67108864.0 + b) / 9007199254740992.0;
+  }
+
+  function randbelow(n) {
+    if (n <= 1) return 0;
+    const k = 32 - Math.clz32(n);
+    let r = genUint32() >>> (32 - k);
+    while (r >= n) r = genUint32() >>> (32 - k);
+    return r;
+  }
+
   return {
-    next() {
-      a |= 0;
-      a = (a + 0x6d2b79f5) | 0;
-      let t = Math.imul(a ^ (a >>> 15), 1 | a);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    },
+    next,
     int(min, max) {
-      return Math.floor(this.next() * (max - min + 1)) + min;
+      return min + randbelow(max - min + 1);
     },
     choice(arr) {
-      return arr[Math.floor(this.next() * arr.length)];
+      return arr[randbelow(arr.length)];
     },
     weightedChoice(items, weights) {
-      const total = weights.reduce((s, w) => s + w, 0);
-      let r = this.next() * total;
-      for (let i = 0; i < items.length; i += 1) {
-        r -= weights[i];
-        if (r <= 0) return items[i];
+      let total = 0;
+      const cum = new Array(weights.length);
+      for (let i = 0; i < weights.length; i += 1) {
+        total += weights[i];
+        cum[i] = total;
+      }
+      const x = next() * total;
+      for (let i = 0; i < cum.length; i += 1) {
+        if (x < cum[i]) return items[i];
       }
       return items[items.length - 1];
     },
     shuffle(arr) {
       for (let i = arr.length - 1; i > 0; i -= 1) {
-        const j = Math.floor(this.next() * (i + 1));
+        const j = randbelow(i + 1);
         [arr[i], arr[j]] = [arr[j], arr[i]];
       }
     },
